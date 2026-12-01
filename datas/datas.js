@@ -10,6 +10,36 @@ const state = document.querySelector('#state');
 const list = document.querySelector('#events');
 const photo = document.querySelector('#photo');
 
+function setUpStage() {
+  const wave = document.querySelector('.wave');
+  const bars = document.createDocumentFragment();
+  for (let i = 0; i < 104; i++) {
+    const bar = document.createElement('i');
+    const level = Math.abs(Math.sin(i * .19) * Math.cos(i * .53));
+    bar.style.setProperty('--level', (16 + 84 * level) + '%');
+    bar.style.setProperty('--tempo', (1.1 + level) + 's');
+    bar.style.setProperty('--offset', (-i * .27) + 's');
+    bars.append(bar);
+  }
+  wave.append(bars);
+
+  const motion = document.querySelector('#motion');
+  const root = document.documentElement;
+  function setPaused(paused) {
+    root.toggleAttribute('data-paused', paused);
+    const label = paused ? 'Retomar animações' : 'Pausar animações';
+    motion.setAttribute('aria-label', label);
+    motion.title = label;
+  }
+  try { setPaused(localStorage.getItem('pec-datas-motion') === 'paused'); } catch {}
+  motion.addEventListener('click', () => {
+    const paused = !root.hasAttribute('data-paused');
+    setPaused(paused);
+    try { localStorage.setItem('pec-datas-motion', paused ? 'paused' : 'playing'); } catch {}
+  });
+  motion.hidden = false;
+}
+
 async function load() {
   const turn = ++request;
   heading.textContent = monthLabel.format(new Date(month + '-01T12:00:00Z'));
@@ -62,6 +92,7 @@ function move(step) {
   history.replaceState(null, '', url);
   load();
 }
+setUpStage();
 document.querySelector('#previous').onclick = () => move(-1);
 document.querySelector('#next').onclick = () => move(1);
 load();

@@ -2,29 +2,42 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#120e19">
-  <meta name="description" content="Confira as próximas datas de DJ pec e fale pelo WhatsApp para contratar.">
-  <title>Datas · DJ pec</title>
-  <link rel="stylesheet" href="./datas.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0d13">
+  <meta name="description" content="Acompanhe a agenda de shows do DJ pec e fale pelo WhatsApp para contratar.">
+  <title>Agenda de shows · DJ pec</title>
+  <link rel="icon" href="../assets/brand/favicon-32.png">
+  <link rel="stylesheet" href="./datas.css?v=palco1">
   <script defer src="../vendor/supabase-2.116.0.js"></script>
   <script defer src="../auth/client.js?v=3"></script>
-  <script defer src="./datas.js"></script>
+  <script defer src="./datas.js?v=palco1"></script>
 </head>
 <body>
-  <div class="backdrop" aria-hidden="true"><img id="photo" alt="" hidden></div>
-  <header class="top">
-    <a class="brand" href="https://djpec.com/" aria-label="DJ pec, início"><img src="../assets/brand/pec-logo-white.svg" width="76" height="30" alt="pec"></a>
-    <a class="booking" href="https://wa.me/5545991087615?text=Ol%C3%A1%21%20Quero%20contratar%20o%20DJ%20pec%20para%20um%20evento." target="_blank" rel="noopener">Contratar pelo WhatsApp <span aria-hidden="true">↗</span></a>
+  <header class="top wrap">
+    <a class="brand" href="https://djpec.com/" aria-label="Site do DJ pec"><img src="../assets/brand/pec-logo-white.svg" width="83" height="32" alt="pec"></a>
+    <a class="booking" href="https://wa.me/5545991087615?text=Ol%C3%A1%21%20Quero%20contratar%20o%20DJ%20pec%20para%20um%20evento." target="_blank" rel="noopener">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 11.7a9 9 0 0 1-13.3 7.9L3 21l1.4-4.6A9 9 0 1 1 21 11.7Z"/><path d="M8.2 7.5c.4-.4 1-.4 1.2.1l.9 1.9c.2.4-.1.8-.6 1.3.7 1.4 1.8 2.5 3.5 3.2.5-.7.9-1.3 1.4-1.1l1.9.9c.6.3.6.9.1 1.6-.6.9-1.7 1.2-2.8.9-3.3-.9-6.2-3.7-6.8-6.6-.2-.9.4-1.8 1.2-2.2Z" fill="currentColor" stroke="none"/></svg>
+      Contratar pelo WhatsApp
+    </a>
   </header>
   <main>
-    <h1>Agenda<span>.</span></h1>
-    <section class="schedule" aria-labelledby="monthHeading">
+    <div class="hero">
+      <div class="stage" aria-hidden="true">
+        <div class="cover"><img src="./pec-no-palco.webp" alt="" fetchpriority="high"><img id="photo" alt="" hidden></div>
+        <div class="wash"></div><div class="beam"></div>
+      </div>
+      <div class="hero-inner wrap">
+        <div class="hero-title"><p class="artist">DJ PEC</p><h1>Agenda<br><em>de shows.</em></h1></div>
+        <button id="motion" class="motion" type="button" aria-label="Pausar animações" title="Pausar animações" hidden><span aria-hidden="true"></span></button>
+      </div>
+      <div class="wave" aria-hidden="true"></div>
+    </div>
+    <section class="schedule wrap" aria-labelledby="monthHeading">
       <div class="month-bar">
-        <h2 id="monthHeading"></h2>
+        <div><p class="eyebrow">Programação mensal</p><h2 id="monthHeading"></h2></div>
         <div class="month-controls">
-          <button type="button" id="previous" aria-label="Mês anterior">←</button>
-          <button type="button" id="next" aria-label="Próximo mês">→</button>
+          <button type="button" id="previous" aria-label="Mês anterior" title="Mês anterior">‹</button>
+          <button type="button" id="next" aria-label="Próximo mês" title="Próximo mês">›</button>
         </div>
       </div>
       <p id="state" role="status">Carregando datas…</p>

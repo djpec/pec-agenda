@@ -72,7 +72,7 @@ h1 em { color: var(--acid); }
 [data-paused] .motion span { width: 0; height: 0; border: 7px solid transparent; border-left: 11px solid; border-right: 0; }
 .wave { position: absolute; inset: auto 0 0; height: 25px; display: flex; align-items: end; gap: 3px; overflow: hidden; opacity: .8; }
 .wave i { flex: 1; height: var(--level); background: var(--acid); transform-origin: bottom; animation: pulse var(--tempo) ease-in-out infinite alternate; animation-delay: var(--offset); }
-.schedule { padding-block: clamp(28px,4vw,50px) 70px; }
+.schedule { container-type: inline-size; padding-block: clamp(28px,4vw,50px) 70px; }
 .month-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 22px; border-bottom: 1px solid #47505d; }
 .eyebrow { margin-bottom: 5px; color: var(--soft); }
 h2 { font-size: clamp(1.4rem,2.4vw,2.2rem); line-height: 1.15; letter-spacing: -.055em; }
@@ -83,12 +83,19 @@ h2 span::first-letter { text-transform: uppercase; }
 #state:not(:empty) { padding: 23px 0; color: var(--soft); }
 #events {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px 14px;
   list-style: none;
   padding: 0;
 }
 #events:not(:empty) { margin-top: 16px; }
+@container (min-width: calc(50rem + 14px)) {
+  #events:has(li:nth-child(2)) {
+    grid-auto-flow: column;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--rows-per-column), auto);
+  }
+}
 #events li {
   --stub: 3.7rem;
   display: grid;

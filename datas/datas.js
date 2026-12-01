@@ -81,6 +81,7 @@ async function load() {
       photo.hidden = false;
     }
     const events = data?.events ?? [];
+    list.style.setProperty('--rows-per-column', Math.ceil(events.length / 2));
     for (const event of events) {
       const item = document.createElement('li');
       const date = document.createElement('time');

@@ -117,6 +117,21 @@ function move(step) {
   history.replaceState(null, '', url);
   load();
 }
+list.addEventListener('click', event => {
+  const ticket = event.target.closest('li');
+  if (!ticket || document.documentElement.hasAttribute('data-paused') ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  ticket.classList.add('ticket-pulse');
+  const pulse = ticket.getAnimations().find(animation => animation.animationName === 'ticket-tap');
+  if (pulse) pulse.currentTime = 0;
+});
+list.addEventListener('animationend', event => {
+  if (event.animationName === 'ticket-tap') event.target.classList.remove('ticket-pulse');
+});
+list.addEventListener('animationcancel', event => {
+  if (event.animationName === 'ticket-tap') event.target.classList.remove('ticket-pulse');
+});
+
 setUpStage();
 document.querySelector('#previous').onclick = () => move(-1);
 document.querySelector('#next').onclick = () => move(1);

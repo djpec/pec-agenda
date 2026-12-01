@@ -10,7 +10,28 @@ const state = document.querySelector('#state');
 const list = document.querySelector('#events');
 const photo = document.querySelector('#photo');
 
+const rowObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+  let visibleIndex = 0;
+  for (const {target, isIntersecting} of entries) {
+    if (!isIntersecting) continue;
+    target.style.setProperty('--delay', Math.min(visibleIndex++, 4) * 45 + 'ms');
+    target.classList.add('on-screen');
+    rowObserver.unobserve(target);
+  }
+}, {threshold: 0}) : null;
+
 function setUpStage() {
+  let letterIndex = 0;
+  for (const line of document.querySelectorAll('.title-line')) {
+    const letters = Array.from(line.textContent, character => {
+      const letter = document.createElement('span');
+      letter.textContent = character === ' ' ? '\u00a0' : character;
+      letter.style.setProperty('--beat', letterIndex++ * 55 + 'ms');
+      return letter;
+    });
+    line.replaceChildren(...letters);
+  }
+
   const wave = document.querySelector('.wave');
   const bars = document.createDocumentFragment();
   for (let i = 0; i < 104; i++) {
@@ -42,7 +63,10 @@ function setUpStage() {
 
 async function load() {
   const turn = ++request;
-  heading.textContent = monthLabel.format(new Date(month + '-01T12:00:00Z'));
+  const monthName = document.createElement('span');
+  monthName.textContent = monthLabel.format(new Date(month + '-01T12:00:00Z'));
+  heading.replaceChildren(monthName);
+  rowObserver?.disconnect();
   state.textContent = 'Carregando datas…';
   list.replaceChildren();
   photo.hidden = true;
@@ -57,9 +81,8 @@ async function load() {
       photo.hidden = false;
     }
     const events = data?.events ?? [];
-    for (const [i, event] of events.entries()) {
+    for (const event of events) {
       const item = document.createElement('li');
-      item.style.setProperty('--delay', Math.min(i, 8) * 45 + 'ms');
       const date = document.createElement('time');
       date.dateTime = event.date;
       const day = document.createElement('strong');
@@ -76,6 +99,7 @@ async function load() {
       }
       item.append(date, detail);
       list.append(item);
+      rowObserver?.observe(item);
     }
     state.textContent = events.length ? '' : 'Ainda não há datas divulgadas neste mês.';
   } catch {

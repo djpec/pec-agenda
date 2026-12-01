@@ -61,48 +61,41 @@ export function drawStory(canvas,{mode,date,events,style=0,palette='graphite',ba
  if(style===3){c.save();c.translate(left,558);c.rotate(-.025);c.globalAlpha=.22;c.fillRect(0,0,320,22);c.restore()}
  if(style===4){for(let i=0;i<4;i++)c.fillRect(left+i*34,565,20,3)}
  c.globalAlpha=1;
- // Fit every selected event into the list area. Additional columns preserve
- // readable proportions for busy months; the canvas and source events stay unchanged.
- const size=events.length>4?34:42;
+ const columns=events.length>6?2:1;
+ const columnWidth=(width-(columns-1)*28)/columns;
+ const perColumn=Math.ceil(events.length/columns)||1;
+ const dateSpace=columns===2?120:204;
+ const size=columns===2?32:events.length>4?34:42;
+ const textWidth=columnWidth-dateSpace;
  function rowHeight(e){
   c.font=`${style===0?400:600} ${size}px ${eventFont}`;
-  const h=lines(c,e.title||'Show',style===2?688:684,2).length*size*1.22;
+  const h=lines(c,e.title||'Show',textWidth,2).length*size*1.22;
   c.font='400 26px Manrope, sans-serif';
-  const placeHeight=e.place?lines(c,e.place,style===2?688:684,mode==='day'||events.length>4?1:2).length*26*1.22:0;
+  const placeHeight=e.place?lines(c,e.place,textWidth,mode==='day'||events.length>4?1:2).length*26*1.22:0;
   return Math.max(100,(mode==='day'?42:4)+h+(placeHeight?8+placeHeight:0))+(events.length>4?20:32);
  }
- const heights=events.map(rowHeight);
- let layout={columns:1,scale:1,perColumn:events.length||1};
- if(events.length){
-  layout.scale=Math.min(1,1080/(40+heights.reduce((a,b)=>a+b,0)));
-  for(let columns=2;columns<=Math.ceil(Math.sqrt(events.length));columns++){
-   const perColumn=Math.ceil(events.length/columns);
-   let tallest=0;
-   for(let i=0;i<events.length;i+=perColumn)tallest=Math.max(tallest,40+heights.slice(i,i+perColumn).reduce((a,b)=>a+b,0));
-   const scale=Math.min((width-(columns-1)*28)/columns/width,1080/tallest);
-   if(scale>layout.scale)layout={columns,scale,perColumn};
-  }
- }
- for(let column=0;column<layout.columns;column++){
+ const groups=Array.from({length:columns},(_,i)=>events.slice(i*perColumn,(i+1)*perColumn));
+ const tallest=Math.max(...groups.map(group=>40+group.reduce((sum,e)=>sum+rowHeight(e),0)));
+ const scale=Math.min(1,1080/tallest);
+ for(const [column,group] of groups.entries()){
   c.save();
-  const columnWidth=(width-(layout.columns-1)*28)/layout.columns;
-  c.translate(left+column*(columnWidth+28)+(columnWidth-width*layout.scale)/2,620);
-  c.scale(layout.scale,layout.scale);c.translate(-left,-620);
+  c.translate(left+column*(columnWidth+28)+(columnWidth-columnWidth*scale)/2,620);
+  c.scale(scale,scale);c.translate(-left,-620);
   let cursor=660;
-  events.slice(column*layout.perColumn,(column+1)*layout.perColumn).forEach((e,index)=>{const y=cursor,dt=new Date(e.date+'T12:00:00');c.fillStyle=ink;c.globalAlpha=.14;if(style===3)c.fillRect(left,y-22,3,94);else c.fillRect(left,y-40,width,1);c.globalAlpha=1;
- const rightDate=style===2,dateX=rightDate?840:left,titleX=rightDate?left:300,textWidth=rightDate?688:684;
+  group.forEach(e=>{const y=cursor,dt=new Date(e.date+'T12:00:00');c.fillStyle=ink;c.globalAlpha=.14;if(style===3)c.fillRect(left,y-22,3,94);else c.fillRect(left,y-40,columnWidth,1);c.globalAlpha=1;
+ const rightDate=style===2,dateX=rightDate?left+textWidth+12:left,titleX=rightDate?left:left+dateSpace;
  const day=dt.toLocaleDateString('pt-BR',{day:'2-digit'});
  const label=dt.toLocaleDateString('pt-BR',{month:'short'}).replace('.','')+' / '+dt.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
  if(style===1){
-  const centerX=dateX+60,centerY=y+5;
-  c.strokeStyle=accent;c.globalAlpha=.32;c.beginPath();c.arc(centerX,centerY,50,0,Math.PI*2);c.stroke();c.globalAlpha=1;
+  const centerX=dateX+(columns===2?51:60),centerY=y+5;
+  c.strokeStyle=accent;c.globalAlpha=.32;c.beginPath();c.arc(centerX,centerY,columns===2?42:50,0,Math.PI*2);c.stroke();c.globalAlpha=1;
   c.save();c.textAlign='center';c.font='300 52px Manrope, sans-serif';c.fillStyle=ink;
   const metrics=c.measureText(day),baseline=centerY+(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2;
   c.fillText(day,centerX,baseline,84);
-  text(c,label.toUpperCase(),centerX,y+78,120,18,accent,1,500);c.restore();
+  text(c,label.toUpperCase(),centerX,y+78,columns===2?102:120,18,accent,1,500);c.restore();
  }else{
-  text(c,day,dateX,y+20,150,64,ink,1,style===2?700:300,style===4?mono:'Manrope, sans-serif');
-  text(c,label.toUpperCase(),dateX,y+68,156,18,accent,1,500);
+  text(c,day,dateX,y+20,columns===2?96:150,64,ink,1,style===2?700:300,style===4?mono:'Manrope, sans-serif');
+  text(c,label.toUpperCase(),dateX,y+68,columns===2?102:156,18,accent,1,500);
  }
  let titleY=y+4;
  if(mode==='day'){const type=e.timeType||e.time_type;const hour=type==='allnight'?'NOITE TODA':type==='time'?String(e.time||e.time_value||'').slice(0,5)||'A CONFIRMAR':'A CONFIRMAR';text(c,hour,titleX,y,textWidth,23,accent,1,600);titleY+=38}

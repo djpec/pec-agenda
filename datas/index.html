@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#120e19">
+  <meta name="description" content="Confira as próximas datas de DJ pec e fale pelo WhatsApp para contratar.">
+  <title>Datas · DJ pec</title>
+  <link rel="stylesheet" href="./datas.css">
+  <script defer src="../vendor/supabase-2.116.0.js"></script>
+  <script defer src="../auth/client.js?v=3"></script>
+  <script defer src="./datas.js"></script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"><img id="photo" alt="" hidden></div>
+  <header class="top">
+    <a class="brand" href="https://djpec.com/" aria-label="DJ pec, início"><img src="../assets/brand/pec-logo-white.svg" width="76" height="30" alt="pec"></a>
+    <a class="booking" href="https://wa.me/5545991087615?text=Ol%C3%A1%21%20Quero%20contratar%20o%20DJ%20pec%20para%20um%20evento." target="_blank" rel="noopener">Contratar pelo WhatsApp <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <h1>Agenda<span>.</span></h1>
+    <section class="schedule" aria-labelledby="monthHeading">
+      <div class="month-bar">
+        <h2 id="monthHeading"></h2>
+        <div class="month-controls">
+          <button type="button" id="previous" aria-label="Mês anterior">←</button>
+          <button type="button" id="next" aria-label="Próximo mês">→</button>
+        </div>
+      </div>
+      <p id="state" role="status">Carregando datas…</p>
+      <ol id="events"></ol>
+    </section>
+  </main>
+</body>
+</html>

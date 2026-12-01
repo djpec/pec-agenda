@@ -1,0 +1,67 @@
+const zone = 'America/Sao_Paulo';
+const monthLabel = new Intl.DateTimeFormat('pt-BR', {month: 'long', year: 'numeric', timeZone: 'UTC'});
+const weekday = new Intl.DateTimeFormat('pt-BR', {weekday: 'short', timeZone: 'UTC'});
+const current = new Intl.DateTimeFormat('sv-SE', {year: 'numeric', month: '2-digit', timeZone: zone}).format(new Date());
+const requested = new URLSearchParams(location.search).get('mes');
+let month = /^\d{4}-(0[1-9]|1[0-2])$/.test(requested) ? requested : current;
+let request = 0;
+const heading = document.querySelector('#monthHeading');
+const state = document.querySelector('#state');
+const list = document.querySelector('#events');
+const photo = document.querySelector('#photo');
+
+async function load() {
+  const turn = ++request;
+  heading.textContent = monthLabel.format(new Date(month + '-01T12:00:00Z'));
+  state.textContent = 'Carregando datas…';
+  list.replaceChildren();
+  photo.hidden = true;
+  photo.removeAttribute('src');
+  try {
+    const client = ArtistAuth.client;
+    const {data, error} = await ArtistAuth.timeout(client.from('published_agenda').select('events,photo').eq('month', month).maybeSingle());
+    if (turn !== request) return;
+    if (error) throw error;
+    if (data?.photo?.startsWith('data:image/jpeg;base64,')) {
+      photo.src = data.photo;
+      photo.hidden = false;
+    }
+    const events = data?.events ?? [];
+    for (const [i, event] of events.entries()) {
+      const item = document.createElement('li');
+      item.style.setProperty('--delay', Math.min(i, 8) * 45 + 'ms');
+      const date = document.createElement('time');
+      date.dateTime = event.date;
+      const day = document.createElement('strong');
+      day.textContent = event.date.slice(-2);
+      date.append(day, weekday.format(new Date(event.date + 'T12:00:00Z')));
+      const detail = document.createElement('div');
+      const title = document.createElement('h3');
+      title.textContent = event.title;
+      detail.append(title);
+      if (event.place) {
+        const place = document.createElement('p');
+        place.textContent = event.place;
+        detail.append(place);
+      }
+      item.append(date, detail);
+      list.append(item);
+    }
+    state.textContent = events.length ? '' : 'Ainda não há datas divulgadas neste mês.';
+  } catch {
+    if (turn === request) state.textContent = 'Não deu para carregar as datas agora. Atualize a página para tentar de novo.';
+  }
+}
+
+function move(step) {
+  const date = new Date(month + '-01T12:00:00Z');
+  date.setUTCMonth(date.getUTCMonth() + step);
+  month = date.toISOString().slice(0, 7);
+  const url = new URL(location.href);
+  url.searchParams.set('mes', month);
+  history.replaceState(null, '', url);
+  load();
+}
+document.querySelector('#previous').onclick = () => move(-1);
+document.querySelector('#next').onclick = () => move(1);
+load();

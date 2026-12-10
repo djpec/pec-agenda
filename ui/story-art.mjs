@@ -22,7 +22,7 @@ const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(lumina
 export function storyColors(palette='graphite',background,highlight){const preset=STORY_PALETTES[palette]||STORY_PALETTES.graphite,bg=validColor(background)?background:preset.background,ink=luminance(bg)>.3?'#20251f':'#f7f7f2';let accent=validColor(highlight)?highlight:preset.accent;if(contrast(bg,accent)<3)accent=ink;return{bg,accent,ink,dark:luminance(bg)<=.3}}
 
 function lines(ctx,text,width,max=3){const words=String(text||'').split(/\s+/),out=[];let line='';for(const word of words){const next=line?line+' '+word:word;if(ctx.measureText(next).width>width&&line){out.push(line);line=word}else line=next}if(line)out.push(line);const result=out.slice(0,max);if(out.length>max)result[max-1]+='…';return result}
-export const STORY_STYLES=['Editorial','Órbita','Pôster','Colagem','Traço','Cartaz de show','Festival vertical','Capa de revista','Setlist de palco','Circuito rubro','Lambe-lambe','Lado B'];
+export const STORY_STYLES=['Editorial','Órbita','Pôster','Colagem','Traço','Cartaz de show','Festival vertical','Capa de revista','Setlist de palco','Circuito rubro','Lambe-lambe','Lado B','Fotograma 35 mm','Marquise neon','Grid de largada'];
 function text(ctx,value,x,y,width,size,color,max=2,weight=400,font='Manrope, sans-serif'){ctx.font=`${weight} ${size}px ${font}`;ctx.fillStyle=color;const result=lines(ctx,value,width,max);result.forEach((line,i)=>ctx.fillText(line,x,y+i*size*1.22,width));return result.length*size*1.22}
 const posterType = {
  6: {family:'"Barlow Condensed", sans-serif', weight:700},
@@ -30,7 +30,10 @@ const posterType = {
  8: {family:'"Courier Prime", monospace', weight:700},
  9: {family:'"Audiowide", sans-serif', weight:400},
  10: {family:'"Lacquer", sans-serif', weight:400},
- 11: {family:'"Monoton", sans-serif', weight:400}
+ 11: {family:'"Monoton", sans-serif', weight:400},
+ 12: {family:'"Courier Prime", monospace', weight:700},
+ 13: {family:'"Monoton", sans-serif', weight:400},
+ 14: {family:'"Audiowide", sans-serif', weight:400}
 };
 export function loadPosterFont(style) {
  const face=posterType[style];
@@ -42,6 +45,7 @@ function photoLineup(c,{style,events,mode,date,title,artist,photo,photoOpacity,l
  const white='#fff9ec', black='#101014';
  const festival=style===6, editorial=style===7;
  const circuit=style===9, paper=style===10, record=style===11;
+ const film=style===12, marquee=style===13, race=style===14;
  const color=contrast(accent,black)>5?accent:festival?'#e4ff48':editorial?'#fae6b2':'#ffad8f';
  const heading=title.trim()||('AGENDA '+({week:'SEMANAL',day:'DO DIA',month:'MENSAL'}[mode]));
  const month=new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
@@ -51,13 +55,42 @@ function photoLineup(c,{style,events,mode,date,title,artist,photo,photoOpacity,l
  if(photo){
   const zoom=Math.max(1080/photo.width,1920/photo.height);
   c.save();c.globalAlpha=photoOpacity/100;
-  c.filter=festival?'saturate(1.25)':'grayscale(1) contrast(1.15)';
+  c.filter=festival||race?'saturate(1.25)':'grayscale(1) contrast(1.15)';
   c.drawImage(photo,(1080-photo.width*zoom)/2,(1920-photo.height*zoom)/2,photo.width*zoom,photo.height*zoom);c.restore();
  }
- c.fillStyle=festival?'#08092345':paper?'#66594030':record?'#3e1a7570':editorial?'#12101540':'#a408287a';c.fillRect(0,0,1080,1920);
+ c.fillStyle=film?'#71411b49':marquee?'#260a5378':race?'#09112455':festival?'#08092345':paper?'#66594030':record?'#3e1a7570':editorial?'#12101540':'#a408287a';c.fillRect(0,0,1080,1920);
  c.save();
  let listX,listY,listWidth,step;
- if(circuit){
+ if(film){
+  // The photo runs edge to edge inside a sprocketed film gate.
+  for(const x of [0,1020]){
+   c.fillStyle='#14100e';c.fillRect(x,0,60,1920);c.fillStyle='#dfb476';
+   for(let y=26;y<1920;y+=83)c.fillRect(x+15,y,30,43);
+  }
+  listX=102;listWidth=876;step=Math.min(138,920/rows);listY=1570-step*rows;
+  c.fillStyle='#17110ee8';c.fillRect(60,listY-160,960,step*rows+252);
+  c.fillStyle='#ffce83';c.font='700 76px "Courier Prime"';c.fillText(heading,102,listY-55,876);
+  text(c,month.toUpperCase(),102,1628,876,28,'#ffce83',1,weight,family);
+ }else if(marquee){
+  listX=111;listWidth=858;step=Math.min(130,850/rows);listY=504;
+  const bottom=listY+step*rows+42;
+  c.fillStyle='#180e2af0';c.fillRect(58,170,964,bottom-170);
+  c.strokeStyle='#ee71e4';c.lineWidth=6;c.strokeRect(61,173,958,bottom-176);
+  c.fillStyle='#fff3bc';
+  for(let x=92;x<=990;x+=38){for(const y of [201,bottom-25]){c.beginPath();c.arc(x,y,6,0,2*Math.PI);c.fill()}}
+  c.textAlign='center';c.fillStyle='#ffbae9';c.font='400 90px Monoton';
+  c.shadowColor='#ed3199';c.shadowBlur=15;c.fillText(heading.toUpperCase(),540,349,856);c.shadowBlur=0;
+  text(c,month.toUpperCase(),540,425,820,27,white,1,700);
+ }else if(race){
+  listX=68;listWidth=944;step=Math.min(145,915/rows);listY=1660-rows*step;
+  c.save();c.translate(-40,175);c.rotate(-.09);c.fillStyle='#edff51';c.fillRect(0,0,1220,149);
+  c.font='400 92px Audiowide';c.fillStyle='#121722';c.fillText(heading.toUpperCase(),96,105,960);
+  for(let i=0;i<43;i++){c.fillStyle=i%2?'#111':'#eee';c.fillRect(i*30,149,30,24);c.fillStyle=i%2?'#eee':'#111';c.fillRect(i*30,173,30,24)}
+  c.restore();
+  const fade=c.createLinearGradient(0,listY-220,0,listY);
+  fade.addColorStop(0,'#080d1400');fade.addColorStop(1,'#080d14ed');c.fillStyle=fade;c.fillRect(0,listY-220,1080,2140-listY);
+  text(c,month.toUpperCase(),listX,listY-34,900,33,white,1,weight,family);
+ }else if(circuit){
   listX=85;listWidth=906;step=Math.min(135,865/rows);listY=328;
   const edge=listY+rows*step+38;
   c.fillStyle=(contrast(accent,white)>4?accent:'#97031c')+'ed';c.beginPath();c.moveTo(0,0);c.lineTo(1080,0);c.lineTo(1080,edge-95);
@@ -127,7 +160,22 @@ function photoLineup(c,{style,events,mode,date,title,artist,photo,photoOpacity,l
   const sub=mode!=='day'?dt.toLocaleDateString('pt-BR',{weekday:'short'}).toUpperCase():type==='time'?String(e.time||e.time_value||'').slice(0,5):type==='allnight'?'NOITE TODA':'A CONFIRMAR';
   c.save();c.translate(listX+Math.floor(i/rows)*(width+gap),listY+i%rows*step);
   c.scale(1,Math.min(1,step/(circuit?135:festival?151:editorial?150:122)));
-  if(circuit){
+  if(film){
+   c.fillStyle='#ffce83';c.font='700 33px "Courier Prime"';c.fillText(day+' / '+sub,0,30,width);
+   c.fillStyle=white;c.font='700 43px "Courier Prime"';c.fillText(e.title||'Show',0,77,width);
+   if(e.place)text(c,e.place,0,111,width,24,white,1,500);
+  }else if(marquee){
+   text(c,day+'   '+sub,width/2,27,width,25,'#83f2ed',1,700);
+   c.fillStyle=white;c.font='800 46px Manrope';c.fillText(e.title||'Show',width/2,78,width);
+   if(e.place)text(c,e.place,width/2,110,width,24,'#f5cde7',1,500);
+  }else if(race){
+   const stub=columns===2?119:168;
+   c.fillStyle=contrast(accent,black)>5?accent:'#edff51';c.beginPath();c.moveTo(10,4);c.lineTo(stub,4);
+   c.lineTo(stub-12,95);c.lineTo(0,95);c.closePath();c.fill();
+   text(c,day,16,45,stub-31,30,black,1,weight,family);text(c,sub,15,78,stub-32,20,black,1,700);
+   c.fillStyle=white;c.font='400 40px Audiowide';c.fillText(e.title||'Show',stub+10,51,width-stub-13);
+   if(e.place)text(c,e.place,stub+10,89,width-stub-13,24,white,1,500);
+  }else  if(circuit){
    c.fillStyle='#fff8ee';c.font='400 42px Audiowide';c.fillText((e.title||'Show').toUpperCase(),0,51,width*.72);
    c.textAlign='right';c.fillText(day,width,51,width*.25);c.textAlign='left';
    text(c,[sub,e.place].filter(Boolean).join('   /   '),0,101,width,24,'#fff8ee',1,600);

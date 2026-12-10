@@ -3,9 +3,11 @@ const pad=n=>String(n).padStart(2,'0');
 export const dayKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const storyTime=e=>{const type=e.timeType||e.time_type;if(type!=='time')return type==='allnight'?20*60:Infinity;const match=/^(\d{2}):(\d{2})/.exec(String(e.time||e.time_value||''));if(!match)return Infinity;const h=+match[1];return (h<12?h+24:h)*60+Number(match[2])};
 export function storyEvents(events,date,mode){const start=new Date(date+'T12:00:00');if(Number.isNaN(+start))return [];if(mode==='week')start.setDate(start.getDate()-(start.getDay()+6)%7);if(mode==='month')start.setDate(1);const end=new Date(start);if(mode==='week')end.setDate(end.getDate()+6);if(mode==='month')end.setMonth(end.getMonth()+1,0);return events.filter(e=>!e.completed&&e.date>=dayKey(start)&&e.date<=dayKey(end)).map(e=>({...e})).sort((a,b)=>a.date.localeCompare(b.date)||storyTime(a)-storyTime(b))}
-export function nextStyle(previous=-1,random=Math.random){const choices=[0,1,2,3,4].filter(i=>i!==previous);return choices[Math.floor(random()*choices.length)]}
+export function nextStyle(previous=-1,random=Math.random){const choices=STORY_STYLES.map((_,i)=>i).filter(i=>i!==previous);return choices[Math.floor(random()*choices.length)]}
 // Each model has its own type, composition and geometric signature.
 export const STORY_PALETTES={
+ paper:{name:'Papel e vermelho',background:'#e8e2d5',accent:'#aa1826'},
+ scarlet:{name:'Vermelho de palco',background:'#ae1127',accent:'#ffe5cc'},
  graphite:{name:'Grafite',background:'#171b1a',accent:'#c1c9ba'},
  midnight:{name:'Azul noturno',background:'#101b2e',accent:'#adc8ee'},
  forest:{name:'Verde profundo',background:'#102b24',accent:'#abcfbb'},
@@ -20,11 +22,65 @@ const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(lumina
 export function storyColors(palette='graphite',background,highlight){const preset=STORY_PALETTES[palette]||STORY_PALETTES.graphite,bg=validColor(background)?background:preset.background,ink=luminance(bg)>.3?'#20251f':'#f7f7f2';let accent=validColor(highlight)?highlight:preset.accent;if(contrast(bg,accent)<3)accent=ink;return{bg,accent,ink,dark:luminance(bg)<=.3}}
 
 function lines(ctx,text,width,max=3){const words=String(text||'').split(/\s+/),out=[];let line='';for(const word of words){const next=line?line+' '+word:word;if(ctx.measureText(next).width>width&&line){out.push(line);line=word}else line=next}if(line)out.push(line);const result=out.slice(0,max);if(out.length>max)result[max-1]+='…';return result}
-export const STORY_STYLES=['Editorial','Órbita','Pôster','Colagem','Traço'];
+export const STORY_STYLES=['Editorial','Órbita','Pôster','Colagem','Traço','Cartaz de show'];
 function text(ctx,value,x,y,width,size,color,max=2,weight=400,font='Manrope, sans-serif'){ctx.font=`${weight} ${size}px ${font}`;ctx.fillStyle=color;const result=lines(ctx,value,width,max);result.forEach((line,i)=>ctx.fillText(line,x,y+i*size*1.22,width));return result.length*size*1.22}
+function concertPoster(c,{events,mode,date,title,artist,photo,photoOpacity,logo,bg,ink,accent}) {
+ const left=72, width=936;
+ const columns=events.length>6?2:1, perColumn=Math.ceil(events.length/columns);
+ const gutter=36, columnWidth=(width-gutter*(columns-1))/columns;
+ const start=390, rowHeight=Math.min(118,990/Math.max(perColumn,1));
+ const photoTop=Math.max(830,start+rowHeight*perColumn+42);
+ c.save();
+ if(photo){
+  const height=1920-photoTop, scale=Math.max(1080/photo.width,height/photo.height);
+  c.save();c.beginPath();c.rect(0,photoTop,1080,height);c.clip();
+  c.globalAlpha=Math.max(0,Math.min(100,photoOpacity))/100;
+  c.filter='grayscale(1) contrast(1.24)';
+  c.drawImage(photo,(1080-photo.width*scale)/2,photoTop+(height-photo.height*scale)*.38,photo.width*scale,photo.height*scale);
+  c.restore();
+ }
+ // A torn edge joins the printed lineup to the photographic panel.
+ c.fillStyle=bg;c.beginPath();c.moveTo(0,photoTop-2);
+ for(let x=0;x<=1080;x+=8)c.lineTo(x,photoTop+9+5*Math.sin(x*1.7)+4*Math.cos(x*.13));
+ c.lineTo(1080,photoTop-2);c.closePath();c.fill();
+ c.fillStyle=ink;c.globalAlpha=.075;
+ for(let i=0;i<5200;i++)c.fillRect((i*613)%1081,(i*179+i*i)%1921,2+(i%3),2);
+ c.globalAlpha=1;
+ c.fillStyle=accent;c.fillRect(left,156,90,8);
+ text(c,artist.toUpperCase(),left+110,169,510,29,ink,1,800);
+ c.textAlign='right';text(c,new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).toUpperCase(),1008,169,390,26,ink,1,700);
+ c.textAlign='left';
+ const heading=title.trim()||('AGENDA '+({week:'SEMANAL',day:'DO DIA',month:'MENSAL'}[mode]));
+ c.font='italic 900 106px Manrope,sans-serif';c.fillStyle=ink;
+ const headline=lines(c,heading,width,2);
+ if(title.trim()&&headline.length>1){text(c,heading,left,244,width,56,ink,2,800)}else c.fillText(heading,left,298,width);
+ c.fillStyle=ink;c.fillRect(left,337,width,5);
+ events.forEach((e,i)=>{
+  const x=left+Math.floor(i/perColumn)*(columnWidth+gutter), y=start+(i%perColumn)*rowHeight;
+  const dt=new Date(e.date+'T12:00:00');
+  const day=dt.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+  const sub=mode==='day'?(e.timeType||e.time_type)==='time'?String(e.time||e.time_value||'').slice(0,5):(e.timeType||e.time_type)==='allnight'?'NOITE TODA':'A CONFIRMAR':dt.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','').toUpperCase();
+  c.save();c.translate(x,y);
+  const stub=columns===2?118:176, room=columnWidth-stub;
+  const size=columns===2?29:38;
+  c.font=`800 ${size}px Manrope,sans-serif`;
+  const needed=32+lines(c,e.title||'Show',room,2).length*size*1.22+(e.place?20:0);
+  c.scale(1,Math.min(1,rowHeight/Math.max(75,needed)));
+  text(c,day,0,28,stub-12,columns===2?31:42,accent,1,800);
+  text(c,sub,0,58,stub-10,21,ink,1,600);
+  const h=text(c,e.title||'Show',stub,26,room,size,ink,2,800);
+  if(e.place)text(c,e.place,stub,26+h,room,23,ink,1);
+  c.restore();
+ });
+ c.fillStyle=bg;c.fillRect(left,1714,260,94);
+ if(logo&&artist.toLowerCase()==='pec'){c.save();if(luminance(bg)>.3)c.filter='brightness(0)';c.drawImage(logo,left+27,1730,170,64);c.restore()}
+ else text(c,artist,left+18,1775,223,38,ink,1,800);
+ c.restore();
+}
 export function drawStory(canvas,{mode,date,events,style=0,palette='graphite',background=null,highlight=null,artist='pec',title='',photo=null,photoOpacity=35,logo=null,page=0,pages=1}){
  canvas.width=STORY_WIDTH;canvas.height=STORY_HEIGHT;const c=canvas.getContext('2d');const {bg,accent,ink,dark}=storyColors(palette,background,highlight);
  c.fillStyle=bg;c.fillRect(0,0,1080,1920);
+ if(style===5){concertPoster(c,{events,mode,date,title,artist,photo,photoOpacity,logo,bg,ink,accent});return canvas}
  if(photo){const scale=Math.max(1080/photo.width,1920/photo.height);c.globalAlpha=Math.max(0,Math.min(100,Number.isFinite(Number(photoOpacity))?Number(photoOpacity):35))/100;c.drawImage(photo,(1080-photo.width*scale)/2,(1920-photo.height*scale)/2,photo.width*scale,photo.height*scale);c.globalAlpha=1;const veil=c.createLinearGradient(0,0,0,1920);veil.addColorStop(0,bg+'26');veil.addColorStop(.5,bg+'0d');veil.addColorStop(1,bg+'4d');c.fillStyle=veil;c.fillRect(0,0,1080,1920)}
  const left=96,right=984,width=888;
  const serif='Georgia, "Times New Roman", serif',mono='"Courier New", monospace';

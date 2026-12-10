@@ -22,7 +22,7 @@ const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(lumina
 export function storyColors(palette='graphite',background,highlight){const preset=STORY_PALETTES[palette]||STORY_PALETTES.graphite,bg=validColor(background)?background:preset.background,ink=luminance(bg)>.3?'#20251f':'#f7f7f2';let accent=validColor(highlight)?highlight:preset.accent;if(contrast(bg,accent)<3)accent=ink;return{bg,accent,ink,dark:luminance(bg)<=.3}}
 
 function lines(ctx,text,width,max=3){const words=String(text||'').split(/\s+/),out=[];let line='';for(const word of words){const next=line?line+' '+word:word;if(ctx.measureText(next).width>width&&line){out.push(line);line=word}else line=next}if(line)out.push(line);const result=out.slice(0,max);if(out.length>max)result[max-1]+='…';return result}
-export const STORY_STYLES=['Editorial','Órbita','Pôster','Colagem','Traço','Cartaz de show','Palco em cores','Noite em P&B','Luz vermelha'];
+export const STORY_STYLES=['Editorial','Órbita','Pôster','Colagem','Traço','Cartaz de show','Festival vertical','Capa de revista','Setlist de palco'];
 function text(ctx,value,x,y,width,size,color,max=2,weight=400,font='Manrope, sans-serif'){ctx.font=`${weight} ${size}px ${font}`;ctx.fillStyle=color;const result=lines(ctx,value,width,max);result.forEach((line,i)=>ctx.fillText(line,x,y+i*size*1.22,width));return result.length*size*1.22}
 const posterType = {
  6: {family:'"Barlow Condensed", sans-serif', weight:700},
@@ -31,7 +31,92 @@ const posterType = {
 };
 export function loadPosterFont(style) {
  const face=posterType[style];
+ if(style===8)return Promise.all([document.fonts.load('400 94px "Permanent Marker"'),document.fonts.load('700 42px "Courier Prime"')]).then(results=>results.flat());
  if(face)return document.fonts.load(`${face.weight} 48px ${face.family}`);
+}
+function photoLineup(c,{style,events,mode,date,title,artist,photo,photoOpacity,logo,accent}) {
+ const {family,weight}=posterType[style];
+ const white='#fff9ec', black='#101014';
+ const festival=style===6, editorial=style===7;
+ const color=contrast(accent,black)>5?accent:festival?'#e4ff48':editorial?'#fae6b2':'#ffad8f';
+ const heading=title.trim()||('AGENDA '+({week:'SEMANAL',day:'DO DIA',month:'MENSAL'}[mode]));
+ const month=new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+ const columns=events.length>6?2:1;
+ const rows=Math.max(1,Math.ceil(events.length/columns));
+ c.save();
+ if(photo){
+  const zoom=Math.max(1080/photo.width,1920/photo.height);
+  c.save();c.globalAlpha=photoOpacity/100;
+  c.filter=festival?'saturate(1.25)':'grayscale(1) contrast(1.15)';
+  c.drawImage(photo,(1080-photo.width*zoom)/2,(1920-photo.height*zoom)/2,photo.width*zoom,photo.height*zoom);c.restore();
+ }
+ c.fillStyle=festival?'#08092345':editorial?'#12101540':'#a408287a';c.fillRect(0,0,1080,1920);
+ c.save();
+ let listX,listY,listWidth,step;
+ if(festival){
+  // A fluorescent spine reads from the foot of the poster toward the top.
+  c.fillStyle=color;c.fillRect(36,110,192,1510);
+  c.save();c.translate(191,1580);c.rotate(-Math.PI/2);
+  c.font='700 204px "Barlow Condensed"';c.fillStyle=black;c.fillText(heading,0,0,1430);c.restore();
+  listX=258;listWidth=775;step=Math.min(156,1280/rows);listY=1580-step*rows;
+  c.fillStyle=black;c.fillRect(listX,listY-66,listWidth,58);
+  text(c,month.toUpperCase(),listX+18,listY-26,listWidth-36,33,color,1,weight,family);
+ }else if(editorial){
+  // Masthead above a full-page portrait; centered program in the lower third.
+  c.textAlign='center';c.fillStyle=white;c.shadowColor='#111';c.shadowBlur=9;
+  c.font='400 132px "DM Serif Display"';c.fillText(heading,540,250,970);
+  text(c,month.toUpperCase(),540,308,850,28,white,1,600);
+  c.shadowBlur=0;
+  listWidth=938;listX=71;step=Math.min(155,1000/rows);listY=1650-step*rows;
+  const shade=c.createLinearGradient(0,listY-270,0,listY+45);
+  shade.addColorStop(0,'#10101400');shade.addColorStop(1,'#101014e8');
+  c.fillStyle=shade;c.fillRect(0,listY-270,1080,1920-listY+270);
+ }else{
+  // A tilted, torn setlist is taped onto the photograph.
+  c.translate(542,990);c.rotate(-.064);c.translate(-460,-480);
+  listX=53;listWidth=810;step=Math.min(126,910/rows);listY=280;
+  const bottom=listY+step*rows+40;
+  c.fillStyle='#151318ee';c.beginPath();c.moveTo(0,0);c.lineTo(920,0);c.lineTo(920,bottom);
+  for(let x=920;x>=0;x-=10)c.lineTo(x,bottom+Math.sin(x*1.32)*8);
+  c.closePath();c.fill();
+  c.fillStyle='#efca8cdd';c.fillRect(345,-24,224,52);
+  c.font='400 94px "Permanent Marker"';c.fillStyle=white;c.fillText(heading,50,145,820);
+  text(c,month.toUpperCase(),55,214,800,28,color,1,weight,family);
+ }
+ const gap=22, width=(listWidth-gap*(columns-1))/columns;
+ events.forEach((e,i)=>{
+  const dt=new Date(e.date+'T12:00:00');
+  const day=dt.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+  const type=e.timeType||e.time_type;
+  const sub=mode!=='day'?dt.toLocaleDateString('pt-BR',{weekday:'short'}).toUpperCase():type==='time'?String(e.time||e.time_value||'').slice(0,5):type==='allnight'?'NOITE TODA':'A CONFIRMAR';
+  c.save();c.translate(listX+Math.floor(i/rows)*(width+gap),listY+i%rows*step);
+  c.scale(1,Math.min(1,step/(festival?151:editorial?150:122)));
+  if(festival){
+   c.fillStyle='#101014ec';c.fillRect(0,0,width,146);
+   c.fillStyle=color;c.fillRect(0,0,9,146);
+   text(c,day+'   '+sub,23,32,width-43,26,color,1,weight,family);
+   text(c,e.title||'Show',23,86,width-43,columns===2?40:54,white,1,weight,family);
+   if(e.place)text(c,e.place,23,123,width-43,26,white,1,500);
+  }else if(editorial){
+   c.fillStyle=color;c.fillRect(width*.36,4,width*.28,2);
+   text(c,day+'  ·  '+sub,width/2,40,width-16,24,color,1,600);
+   text(c,e.title||'Show',width/2,95,width-12,columns===2?42:55,white,1,weight,family);
+   if(e.place)text(c,e.place,width/2,131,width-16,26,white,1,500);
+  }else{
+   const stub=columns===2?95:147;
+   c.strokeStyle='#aaa4';c.beginPath();c.moveTo(0,0);c.lineTo(width,0);c.stroke();
+   c.font='400 36px "Permanent Marker"';c.fillStyle=color;c.fillText(day,0,50,stub-10);
+   text(c,sub,0,83,stub-10,18,white,1,weight,family);
+   const h=text(c,e.title||'Show',stub,43,width-stub,29,white,2,weight,family);
+   if(e.place)text(c,e.place,stub,43+h,width-stub,22,color,1,500);
+  }
+  c.restore();
+ });
+ c.restore();
+ c.shadowColor='#080808';c.shadowBlur=7;
+ if(logo&&artist.toLowerCase()==='pec')c.drawImage(logo,72,1730,170,64);
+ else text(c,artist,72,1780,880,48,white,1,weight,family);
+ c.restore();
 }
 function concertPoster(c,{style,events,mode,date,title,artist,photo,photoOpacity,logo,bg,ink,accent}) {
  const left=72, width=936;
@@ -39,10 +124,7 @@ function concertPoster(c,{style,events,mode,date,title,artist,photo,photoOpacity
  const columns=events.length>6?2:1, perColumn=Math.ceil(events.length/columns);
  const gutter=36, columnWidth=(width-gutter*(columns-1))/columns;
  const start=390, rowHeight=Math.min(118,990/Math.max(perColumn,1));
- const fullPhoto=style>=6;
- const blockHeight=start+perColumn*rowHeight;
- const offset=style===7?Math.max(0,1660-blockHeight):style===8?170:0;
- const photoTop=fullPhoto?0:Math.max(830,start+rowHeight*perColumn+42);
+ const photoTop=Math.max(830,start+rowHeight*perColumn+42);
  c.save();
  if(photo){
   const height=1920-photoTop, scale=Math.max(1080/photo.width,height/photo.height);
@@ -52,27 +134,14 @@ function concertPoster(c,{style,events,mode,date,title,artist,photo,photoOpacity
   c.drawImage(photo,(1080-photo.width*scale)/2,photoTop+(height-photo.height*scale)*.38,photo.width*scale,photo.height*scale);
   c.restore();
  }
- if(fullPhoto){
-  if(style===8){c.fillStyle='#ab08245e';c.fillRect(0,0,1080,1920)}
-  const shade=c.createLinearGradient(0,0,0,1920);
-  const lower=Math.min(1,(offset+blockHeight+20)/1920);
-  shade.addColorStop(0,offset>200?'#07080c15':'#07080cbf');
-  shade.addColorStop((offset+105)/1920,'#07080cd6');
-  shade.addColorStop(lower,'#07080cda');
-  shade.addColorStop(Math.min(1,lower+.13),'#07080c20');
-  c.fillStyle=shade;c.fillRect(0,0,1080,1920);
-  ink='#fffaf1';
-  if(contrast(accent,'#333438')<4.5)accent=style===8?'#ffc6ab':style===7?'#eee8da':'#ffcd77';
- }else{
  // A torn edge joins the printed lineup to the photographic panel.
  c.fillStyle=bg;c.beginPath();c.moveTo(0,photoTop-2);
  for(let x=0;x<=1080;x+=8)c.lineTo(x,photoTop+9+5*Math.sin(x*1.7)+4*Math.cos(x*.13));
  c.lineTo(1080,photoTop-2);c.closePath();c.fill();
- }
  c.fillStyle=ink;c.globalAlpha=.075;
  for(let i=0;i<5200;i++)c.fillRect((i*613)%1081,(i*179+i*i)%1921,2+(i%3),2);
  c.globalAlpha=1;
- c.save();c.translate(0,offset);
+ c.save();
  c.fillStyle=accent;c.fillRect(left,156,90,8);
  text(c,artist.toUpperCase(),left+110,169,510,29,ink,1,weight,family);
  c.textAlign='right';text(c,new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).toUpperCase(),1008,169,390,26,ink,1,weight,family);
@@ -108,7 +177,8 @@ function concertPoster(c,{style,events,mode,date,title,artist,photo,photoOpacity
 export function drawStory(canvas,{mode,date,events,style=0,palette='graphite',background=null,highlight=null,artist='pec',title='',photo=null,photoOpacity=35,logo=null,page=0,pages=1}){
  canvas.width=STORY_WIDTH;canvas.height=STORY_HEIGHT;const c=canvas.getContext('2d');const {bg,accent,ink,dark}=storyColors(palette,background,highlight);
  c.fillStyle=bg;c.fillRect(0,0,1080,1920);
- if(style>=5){concertPoster(c,{style,events,mode,date,title,artist,photo,photoOpacity,logo,bg,ink,accent});return canvas}
+ if(style>=6){photoLineup(c,{style,events,mode,date,title,artist,photo,photoOpacity,logo,accent});return canvas}
+ if(style===5){concertPoster(c,{style,events,mode,date,title,artist,photo,photoOpacity,logo,bg,ink,accent});return canvas}
  if(photo){const scale=Math.max(1080/photo.width,1920/photo.height);c.globalAlpha=Math.max(0,Math.min(100,Number.isFinite(Number(photoOpacity))?Number(photoOpacity):35))/100;c.drawImage(photo,(1080-photo.width*scale)/2,(1920-photo.height*scale)/2,photo.width*scale,photo.height*scale);c.globalAlpha=1;const veil=c.createLinearGradient(0,0,0,1920);veil.addColorStop(0,bg+'26');veil.addColorStop(.5,bg+'0d');veil.addColorStop(1,bg+'4d');c.fillStyle=veil;c.fillRect(0,0,1080,1920)}
  const left=96,right=984,width=888;
  const serif='Georgia, "Times New Roman", serif',mono='"Courier New", monospace';

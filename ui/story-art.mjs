@@ -24,8 +24,18 @@ export function storyColors(palette='graphite',background,highlight){const prese
 function lines(ctx,text,width,max=3){const words=String(text||'').split(/\s+/),out=[];let line='';for(const word of words){const next=line?line+' '+word:word;if(ctx.measureText(next).width>width&&line){out.push(line);line=word}else line=next}if(line)out.push(line);const result=out.slice(0,max);if(out.length>max)result[max-1]+='…';return result}
 export const STORY_STYLES=['Editorial','Órbita','Pôster','Colagem','Traço','Cartaz de show','Palco em cores','Noite em P&B','Luz vermelha'];
 function text(ctx,value,x,y,width,size,color,max=2,weight=400,font='Manrope, sans-serif'){ctx.font=`${weight} ${size}px ${font}`;ctx.fillStyle=color;const result=lines(ctx,value,width,max);result.forEach((line,i)=>ctx.fillText(line,x,y+i*size*1.22,width));return result.length*size*1.22}
+const posterType = {
+ 6: {family:'"Barlow Condensed", sans-serif', weight:700},
+ 7: {family:'"DM Serif Display", Georgia, serif', weight:400},
+ 8: {family:'"Courier Prime", monospace', weight:700}
+};
+export function loadPosterFont(style) {
+ const face=posterType[style];
+ if(face)return document.fonts.load(`${face.weight} 48px ${face.family}`);
+}
 function concertPoster(c,{style,events,mode,date,title,artist,photo,photoOpacity,logo,bg,ink,accent}) {
  const left=72, width=936;
+ const {family,weight}=posterType[style]||{family:'Manrope, sans-serif',weight:800};
  const columns=events.length>6?2:1, perColumn=Math.ceil(events.length/columns);
  const gutter=36, columnWidth=(width-gutter*(columns-1))/columns;
  const start=390, rowHeight=Math.min(118,990/Math.max(perColumn,1));
@@ -64,13 +74,13 @@ function concertPoster(c,{style,events,mode,date,title,artist,photo,photoOpacity
  c.globalAlpha=1;
  c.save();c.translate(0,offset);
  c.fillStyle=accent;c.fillRect(left,156,90,8);
- text(c,artist.toUpperCase(),left+110,169,510,29,ink,1,800);
- c.textAlign='right';text(c,new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).toUpperCase(),1008,169,390,26,ink,1,700);
+ text(c,artist.toUpperCase(),left+110,169,510,29,ink,1,weight,family);
+ c.textAlign='right';text(c,new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).toUpperCase(),1008,169,390,26,ink,1,weight,family);
  c.textAlign='left';
  const heading=title.trim()||('AGENDA '+({week:'SEMANAL',day:'DO DIA',month:'MENSAL'}[mode]));
- c.font=style===7?'italic 700 96px Georgia,serif':style===8?'bold 90px monospace':'italic 900 106px Manrope,sans-serif';c.fillStyle=ink;
+ c.font=style===5?'italic 900 106px Manrope,sans-serif':`${weight} ${style===8?90:106}px ${family}`;c.fillStyle=ink;
  const headline=lines(c,heading,width,2);
- if(title.trim()&&headline.length>1){text(c,heading,left,244,width,56,ink,2,800)}else c.fillText(heading,left,298,width);
+ if(title.trim()&&headline.length>1){text(c,heading,left,244,width,56,ink,2,weight,family)}else c.fillText(heading,left,298,width);
  c.fillStyle=ink;c.fillRect(left,337,width,5);
  events.forEach((e,i)=>{
   const x=left+Math.floor(i/perColumn)*(columnWidth+gutter), y=start+(i%perColumn)*rowHeight;
@@ -80,19 +90,19 @@ function concertPoster(c,{style,events,mode,date,title,artist,photo,photoOpacity
   c.save();c.translate(x,y);
   const stub=columns===2?118:176, room=columnWidth-stub;
   const size=columns===2?29:38;
-  c.font=`800 ${size}px Manrope,sans-serif`;
+  c.font=`${weight} ${size}px ${family}`;
   const needed=32+lines(c,e.title||'Show',room,2).length*size*1.22+(e.place?20:0);
   c.scale(1,Math.min(1,rowHeight/Math.max(75,needed)));
-  text(c,day,0,28,stub-12,columns===2?31:42,accent,1,800);
-  text(c,sub,0,58,stub-10,21,ink,1,600);
-  const h=text(c,e.title||'Show',stub,26,room,size,ink,2,800);
-  if(e.place)text(c,e.place,stub,26+h,room,23,ink,1);
+  text(c,day,0,28,stub-12,columns===2?31:42,accent,1,weight,family);
+  text(c,sub,0,58,stub-10,21,ink,1,weight,family);
+  const h=text(c,e.title||'Show',stub,26,room,size,ink,2,weight,family);
+  if(e.place)text(c,e.place,stub,26+h,room,23,ink,1,weight,family);
   c.restore();
  });
  c.restore();
- c.fillStyle=bg;c.fillRect(left,1714,260,94);
- if(logo&&artist.toLowerCase()==='pec'){c.save();if(luminance(bg)>.3)c.filter='brightness(0)';c.drawImage(logo,left+27,1730,170,64);c.restore()}
- else text(c,artist,left+18,1775,223,38,luminance(bg)>.3?'#171717':'#ffffff',1,800);
+ c.shadowColor='rgba(0,0,0,.85)';c.shadowBlur=7;c.shadowOffsetY=2;
+ if(logo&&artist.toLowerCase()==='pec')c.drawImage(logo,left,1730,170,64);
+ else text(c,artist,left,1775,400,38,'#ffffff',1,weight,family);
  c.restore();
 }
 export function drawStory(canvas,{mode,date,events,style=0,palette='graphite',background=null,highlight=null,artist='pec',title='',photo=null,photoOpacity=35,logo=null,page=0,pages=1}){

@@ -22,36 +22,53 @@ const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(lumina
 export function storyColors(palette='graphite',background,highlight){const preset=STORY_PALETTES[palette]||STORY_PALETTES.graphite,bg=validColor(background)?background:preset.background,ink=luminance(bg)>.3?'#20251f':'#f7f7f2';let accent=validColor(highlight)?highlight:preset.accent;if(contrast(bg,accent)<3)accent=ink;return{bg,accent,ink,dark:luminance(bg)<=.3}}
 
 function lines(ctx,text,width,max=3){const words=String(text||'').split(/\s+/),out=[];let line='';for(const word of words){const next=line?line+' '+word:word;if(ctx.measureText(next).width>width&&line){out.push(line);line=word}else line=next}if(line)out.push(line);const result=out.slice(0,max);if(out.length>max)result[max-1]+='…';return result}
-export const STORY_STYLES=['Editorial','Órbita','Pôster','Colagem','Traço','Cartaz de show'];
+export const STORY_STYLES=['Editorial','Órbita','Pôster','Colagem','Traço','Cartaz de show','Palco em cores','Noite em P&B','Luz vermelha'];
 function text(ctx,value,x,y,width,size,color,max=2,weight=400,font='Manrope, sans-serif'){ctx.font=`${weight} ${size}px ${font}`;ctx.fillStyle=color;const result=lines(ctx,value,width,max);result.forEach((line,i)=>ctx.fillText(line,x,y+i*size*1.22,width));return result.length*size*1.22}
-function concertPoster(c,{events,mode,date,title,artist,photo,photoOpacity,logo,bg,ink,accent}) {
+function concertPoster(c,{style,events,mode,date,title,artist,photo,photoOpacity,logo,bg,ink,accent}) {
  const left=72, width=936;
  const columns=events.length>6?2:1, perColumn=Math.ceil(events.length/columns);
  const gutter=36, columnWidth=(width-gutter*(columns-1))/columns;
  const start=390, rowHeight=Math.min(118,990/Math.max(perColumn,1));
- const photoTop=Math.max(830,start+rowHeight*perColumn+42);
+ const fullPhoto=style>=6;
+ const blockHeight=start+perColumn*rowHeight;
+ const offset=style===7?Math.max(0,1660-blockHeight):style===8?170:0;
+ const photoTop=fullPhoto?0:Math.max(830,start+rowHeight*perColumn+42);
  c.save();
  if(photo){
   const height=1920-photoTop, scale=Math.max(1080/photo.width,height/photo.height);
   c.save();c.beginPath();c.rect(0,photoTop,1080,height);c.clip();
   c.globalAlpha=Math.max(0,Math.min(100,photoOpacity))/100;
-  c.filter='grayscale(1) contrast(1.24)';
+  c.filter=style===6?'saturate(1.12)':'grayscale(1) contrast(1.24)';
   c.drawImage(photo,(1080-photo.width*scale)/2,photoTop+(height-photo.height*scale)*.38,photo.width*scale,photo.height*scale);
   c.restore();
  }
+ if(fullPhoto){
+  if(style===8){c.fillStyle='#ab08245e';c.fillRect(0,0,1080,1920)}
+  const shade=c.createLinearGradient(0,0,0,1920);
+  const lower=Math.min(1,(offset+blockHeight+20)/1920);
+  shade.addColorStop(0,offset>200?'#07080c15':'#07080cbf');
+  shade.addColorStop((offset+105)/1920,'#07080cd6');
+  shade.addColorStop(lower,'#07080cda');
+  shade.addColorStop(Math.min(1,lower+.13),'#07080c20');
+  c.fillStyle=shade;c.fillRect(0,0,1080,1920);
+  ink='#fffaf1';
+  if(contrast(accent,'#333438')<4.5)accent=style===8?'#ffc6ab':style===7?'#eee8da':'#ffcd77';
+ }else{
  // A torn edge joins the printed lineup to the photographic panel.
  c.fillStyle=bg;c.beginPath();c.moveTo(0,photoTop-2);
  for(let x=0;x<=1080;x+=8)c.lineTo(x,photoTop+9+5*Math.sin(x*1.7)+4*Math.cos(x*.13));
  c.lineTo(1080,photoTop-2);c.closePath();c.fill();
+ }
  c.fillStyle=ink;c.globalAlpha=.075;
  for(let i=0;i<5200;i++)c.fillRect((i*613)%1081,(i*179+i*i)%1921,2+(i%3),2);
  c.globalAlpha=1;
+ c.save();c.translate(0,offset);
  c.fillStyle=accent;c.fillRect(left,156,90,8);
  text(c,artist.toUpperCase(),left+110,169,510,29,ink,1,800);
  c.textAlign='right';text(c,new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).toUpperCase(),1008,169,390,26,ink,1,700);
  c.textAlign='left';
  const heading=title.trim()||('AGENDA '+({week:'SEMANAL',day:'DO DIA',month:'MENSAL'}[mode]));
- c.font='italic 900 106px Manrope,sans-serif';c.fillStyle=ink;
+ c.font=style===7?'italic 700 96px Georgia,serif':style===8?'bold 90px monospace':'italic 900 106px Manrope,sans-serif';c.fillStyle=ink;
  const headline=lines(c,heading,width,2);
  if(title.trim()&&headline.length>1){text(c,heading,left,244,width,56,ink,2,800)}else c.fillText(heading,left,298,width);
  c.fillStyle=ink;c.fillRect(left,337,width,5);
@@ -72,15 +89,16 @@ function concertPoster(c,{events,mode,date,title,artist,photo,photoOpacity,logo,
   if(e.place)text(c,e.place,stub,26+h,room,23,ink,1);
   c.restore();
  });
+ c.restore();
  c.fillStyle=bg;c.fillRect(left,1714,260,94);
  if(logo&&artist.toLowerCase()==='pec'){c.save();if(luminance(bg)>.3)c.filter='brightness(0)';c.drawImage(logo,left+27,1730,170,64);c.restore()}
- else text(c,artist,left+18,1775,223,38,ink,1,800);
+ else text(c,artist,left+18,1775,223,38,luminance(bg)>.3?'#171717':'#ffffff',1,800);
  c.restore();
 }
 export function drawStory(canvas,{mode,date,events,style=0,palette='graphite',background=null,highlight=null,artist='pec',title='',photo=null,photoOpacity=35,logo=null,page=0,pages=1}){
  canvas.width=STORY_WIDTH;canvas.height=STORY_HEIGHT;const c=canvas.getContext('2d');const {bg,accent,ink,dark}=storyColors(palette,background,highlight);
  c.fillStyle=bg;c.fillRect(0,0,1080,1920);
- if(style===5){concertPoster(c,{events,mode,date,title,artist,photo,photoOpacity,logo,bg,ink,accent});return canvas}
+ if(style>=5){concertPoster(c,{style,events,mode,date,title,artist,photo,photoOpacity,logo,bg,ink,accent});return canvas}
  if(photo){const scale=Math.max(1080/photo.width,1920/photo.height);c.globalAlpha=Math.max(0,Math.min(100,Number.isFinite(Number(photoOpacity))?Number(photoOpacity):35))/100;c.drawImage(photo,(1080-photo.width*scale)/2,(1920-photo.height*scale)/2,photo.width*scale,photo.height*scale);c.globalAlpha=1;const veil=c.createLinearGradient(0,0,0,1920);veil.addColorStop(0,bg+'26');veil.addColorStop(.5,bg+'0d');veil.addColorStop(1,bg+'4d');c.fillStyle=veil;c.fillRect(0,0,1080,1920)}
  const left=96,right=984,width=888;
  const serif='Georgia, "Times New Roman", serif',mono='"Courier New", monospace';

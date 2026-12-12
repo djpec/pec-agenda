@@ -25,11 +25,11 @@ const assert=require('node:assert/strict');
   assert.equal(await p.locator('[data-story-index]').count(),13);
   assert.equal(await p.locator('#storyArtTitle').getAttribute('placeholder'),'Agenda mensal.');
   assert.match(await p.locator('#storyPage').innerText(),/1 de 1/);
-  for(let style=0;style<5;style++){
+  for(const style of [15,16,17,7]){
    await p.evaluate(()=>storyText=[]);
    await p.locator('#storyStyle').selectOption(String(style));await ready();
    const text=await p.evaluate(()=>storyText);
-   assert(text.includes(style===2?'MENSAL':'mensal.'));
+   assert(text.includes('AGENDA MENSAL'));
    assert(!text.includes('23:00'));
    for(let i=0;i<13;i++)assert(text.includes('Show mensal '+i),'Missing event '+i);
   }
@@ -52,6 +52,6 @@ const assert=require('node:assert/strict');
   assert.equal(await p.evaluate(()=>localStorage.getItem('pec-agenda-v1')),original);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(errors,[]);await context.close();
-  console.log('PASS monthly '+width+': month boundaries, five models, single image, title, PNG, empty month, unchanged data');
+  console.log('PASS monthly '+width+': month boundaries, four magazine covers, single image, title, PNG, empty month, unchanged data');
  }}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

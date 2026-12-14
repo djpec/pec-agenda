@@ -25,7 +25,7 @@ const assert=require('node:assert/strict');
   assert.equal(await p.locator('[data-story-index]').count(),13);
   assert.equal(await p.locator('#storyArtTitle').getAttribute('placeholder'),'Agenda mensal.');
   assert.match(await p.locator('#storyPage').innerText(),/1 de 1/);
-  for(const style of [15,16,17,7,18,19,20]){
+  for(const style of [15,16,17,7,18,19]){
    await p.evaluate(()=>storyText=[]);
    await p.locator('#storyStyle').selectOption(String(style));await ready();
    const text=await p.evaluate(()=>storyText);
@@ -52,6 +52,6 @@ const assert=require('node:assert/strict');
   assert.equal(await p.evaluate(()=>localStorage.getItem('pec-agenda-v1')),original);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(errors,[]);await context.close();
-  console.log('PASS monthly '+width+': month boundaries, seven magazine covers, single image, title, PNG, empty month, unchanged data');
+  console.log('PASS monthly '+width+': month boundaries, six magazine covers, single image, title, PNG, empty month, unchanged data');
  }}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

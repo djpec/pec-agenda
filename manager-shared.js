@@ -3,8 +3,8 @@
   'use strict';
   if (window.PM) return;
   const client = window.ArtistAuth?.client||window.supabase?.createClient('https://qmhyeotvbktdilrudwys.supabase.co','sb_publishable_Yin9aHOMDRYJ0PsuMloVlQ_q8M7iReT');
-  const read=(key,fallback=null)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
-  const write=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}};
+  const read=(key,fallback=null)=>{try{return JSON.parse((window.ArtistAuth?.storage || localStorage).getItem(key))??fallback}catch{return fallback}};
+  const write=(key,value)=>{try{(window.ArtistAuth?.storage || localStorage).setItem(key,JSON.stringify(value));return true}catch{return false}};
   const clone=value=>structuredClone(value);
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
@@ -12,14 +12,14 @@
   const parseTime=value=>{const m=/(?:^|\s)([01]?\d|2[0-3])(?:[:h]([0-5]\d)|h\b)/i.exec(String(value||''));return m?`${m[1].padStart(2,'0')}:${m[2]||'00'}`:''};
   const money=value=>{if(typeof value==='number')return Number.isFinite(value)?value:null;const m=String(value??'').match(/-?\d[\d.,]*/);if(!m)return null;let s=m[0];if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=Number(s);return Number.isFinite(n)?n:null};
   const currency=value=>Number(value||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-  const dbPromise=new Promise((resolve,reject)=>{const r=indexedDB.open('pec-manager-v12',1);r.onupgradeneeded=()=>r.result.createObjectStore('items');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+  const dbPromise=new Promise((resolve,reject)=>{const r=indexedDB.open(window.ArtistAuth?.storage?'artist-documents-'+ArtistAuth.accountId:'pec-manager-v12',1);r.onupgradeneeded=()=>r.result.createObjectStore('items');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
   const db=async(action,key,value)=>{const connection=await dbPromise;return new Promise((resolve,reject)=>{const tx=connection.transaction('items',action==='get'?'readonly':'readwrite'),s=tx.objectStore('items');const r=action==='get'?s.get(key):action==='put'?s.put(value,key):s.delete(key);tx.oncomplete=()=>resolve(r.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})};
   let user=null;
   const defaults={theme:'light',background_image:null,background_darkness:88,background_blur:0};
   let prefs={...defaults,...read('pec-manager-preferences-v1',{})};
-  const oldTheme=localStorage.getItem('pec-manager-ui-theme')||localStorage.getItem('pec-manager-theme');
+  const oldTheme=(window.ArtistAuth?.storage || localStorage).getItem('pec-manager-ui-theme')||(window.ArtistAuth?.storage || localStorage).getItem('pec-manager-theme');
   if(oldTheme&&!read('pec-manager-pref-migrated'))prefs.theme=oldTheme==='system'?'auto':oldTheme;
-  if(!Object.hasOwn(read('pec-manager-preferences-v1',{}),'background_image'))prefs.background_image=localStorage.getItem('pec-manager-background-v1')||localStorage.getItem('pec-agenda-bg-v1')||null;
+  if(!Object.hasOwn(read('pec-manager-preferences-v1',{}),'background_image'))prefs.background_image=(window.ArtistAuth?.storage || localStorage).getItem('pec-manager-background-v1')||(window.ArtistAuth?.storage || localStorage).getItem('pec-agenda-bg-v1')||null;
   let dirty=read('pec-manager-prefs-pending:local',{}),prefBusy=false;
   const PM=window.PM={client,read,write,clone,esc,today,shiftDate,parseTime,money,currency,db,
     get user(){return user},get scope(){return user?.id||'local'},get preferences(){return clone(prefs)},
@@ -30,6 +30,7 @@
   const prefKey=()=>`pec-manager-prefs:${PM.scope}`,pendingKey=()=>`pec-manager-prefs-pending:${PM.scope}`;
   function status(message){const el=document.querySelector('#pmAppearanceState');if(el)el.textContent=message}
   function applyPreferences(){
+    PM.notify("pm:branding");
     const mode=['auto','dark','light'].includes(prefs.theme)?prefs.theme:'auto';
     document.documentElement.dataset.pmTheme=mode==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):mode;
     document.documentElement.dataset.pmMode=mode;
@@ -37,7 +38,7 @@
     document.documentElement.style.setProperty('--pm-shade',String(Math.min(100,Math.max(0,prefs.background_darkness))/100));
     document.documentElement.style.setProperty('--pm-blur',`${Math.min(30,Math.max(0,prefs.background_blur))}px`);
     write(prefKey(),prefs);write('pec-manager-preferences-v1',prefs);write('pec-manager-pref-migrated',true);
-    for(const key of ['pec-manager-background-v1','pec-agenda-bg-v1']){try{if(prefs.background_image)localStorage.setItem(key,prefs.background_image);else localStorage.removeItem(key)}catch{}}
+    for(const key of ['pec-manager-background-v1','pec-agenda-bg-v1']){try{if(prefs.background_image)(window.ArtistAuth?.storage || localStorage).setItem(key,prefs.background_image);else (window.ArtistAuth?.storage || localStorage).removeItem(key)}catch{}}
     const theme=document.querySelector('#pmTheme');if(theme)theme.value=mode;
     for(const[id,key]of[['pmDarkness','background_darkness'],['pmBlur','background_blur']]){const input=document.querySelector('#'+id);if(input)input.value=prefs[key]}
   }
@@ -107,6 +108,7 @@
   }
   let resolveReady;PM.ready=new Promise(resolve=>resolveReady=resolve);
   async function accountChanged(session){
+    if(session?.user && ArtistAuth.accountId && session.user.id!==ArtistAuth.accountId)return;
     const previous=user?.id||null,next=session?.user?.id||null;user=session?.user||null;
     if(previous!==next){const stored=read(prefKey());if(stored)prefs={...defaults,...stored};else if(previous)prefs={...defaults};dirty=read(pendingKey(),{});applyPreferences();PM.notify('pm:account',{user})}
     resolveReady();await syncPreferences();

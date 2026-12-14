@@ -4,7 +4,7 @@ import {installAvailability} from './availability.js?v=38';
 import {installStoryShare} from './story-share.js?v=22';
 import {installPublishedAgenda} from './publish-agenda.js';
 const store=window.AgendaStore,main=$('#workspace'),params=new URLSearchParams(location.search);
-let selected=/^\d{4}-\d{2}-\d{2}$/.test(params.get('date')||'')?params.get('date'):dateKey(new Date()),month=new Date(parseDate(selected).getFullYear(),parseDate(selected).getMonth(),1),view=localStorage.getItem('pec-workspace-view')||'calendar',query='',filter='active';
+let selected=/^\d{4}-\d{2}-\d{2}$/.test(params.get('date')||'')?params.get('date'):dateKey(new Date()),month=new Date(parseDate(selected).getFullYear(),parseDate(selected).getMonth(),1),view=(window.ArtistAuth?.storage || localStorage).getItem('pec-workspace-view')||'calendar',query='',filter='active';
 const requested=store.events.find(e=>e.id===params.get('event'));if(requested){selected=requested.date;month=new Date(parseDate(selected).getFullYear(),parseDate(selected).getMonth(),1)}
 if(!['calendar','list'].includes(view))view='calendar';
 main.innerHTML=`<section class="ws-heading"><div><div class="ws-eyebrow">CADA DATA, UMA NOVA HISTÓRIA</div><h1>A sua <em>agenda.</em></h1><p>Do primeiro contato ao último bis, cada detalhe no seu lugar.</p></div><div class="ws-heading-actions"><button class="ws-button is-secondary" id="accountBtn" type="button">${icon('cloud')}Conta e nuvem</button><button class="ws-button is-secondary" id="availabilityBtn" type="button">${icon('calendar')}Datas disponíveis</button><button class="ws-button is-secondary" id="storyBtn" type="button">${icon('download')}Agenda para Stories</button><button class="ws-button is-secondary" id="publicAgendaBtn" type="button">${icon('calendar')}Agenda pública</button><button class="ws-button" id="addBtn" type="button">${icon('plus')}Novo evento</button></div></section>
@@ -31,7 +31,7 @@ $('#agendaWorkspace').innerHTML=`<div class="ws-agenda-layout">${content}${dayPa
 main.addEventListener('click',async e=>{const shift=e.target.closest('[data-month-shift]'),day=e.target.closest('[data-day]'),tab=e.target.closest('[data-view]'),row=e.target.closest('[data-event]'),edit=e.target.closest('[data-edit]'),complete=e.target.closest('[data-complete]'),duplicate=e.target.closest('[data-duplicate]');
 if(shift){month=new Date(month.getFullYear(),month.getMonth()+Number(shift.dataset.monthShift),1);selected=dateKey(month);render()}
 if(day){selected=day.dataset.day;month=new Date(parseDate(selected).getFullYear(),parseDate(selected).getMonth(),1);render();main.querySelector('[data-day="'+selected+'"]')?.focus({preventScroll:true})}
-if(tab){view=tab.dataset.view;localStorage.setItem('pec-workspace-view',view);render()}
+if(tab){view=tab.dataset.view;(window.ArtistAuth?.storage || localStorage).setItem('pec-workspace-view',view);render()}
 if(row){const event=store.events.find(x=>x.id===row.dataset.event);selected=event.date;render()}
 if(edit)store.open(store.events.find(x=>x.id===edit.dataset.edit));
 if(complete){await store.complete(complete.dataset.complete);toast('Status do evento atualizado.')}

@@ -11,7 +11,7 @@
 
     function safeStorageGet(){
       try{
-        return localStorage.getItem(STORAGE_KEY);
+        return (window.ArtistAuth?.storage || localStorage).getItem(STORAGE_KEY);
       }catch(error){
         return null;
       }
@@ -19,7 +19,7 @@
 
     function safeStorageSet(value){
       try{
-        localStorage.setItem(STORAGE_KEY, value);
+        (window.ArtistAuth?.storage || localStorage).setItem(STORAGE_KEY, value);
       }catch(error){
         // O gerador continua funcionando mesmo se o navegador bloquear o armazenamento.
       }
@@ -41,7 +41,7 @@
 
     function contractNumberFromDate(value){
       if(!value) return '';
-      return `PEC-${value.replaceAll('-','')}`;
+      return `${window.ArtistAuth?.storage?'CTR':'PEC'}-${value.replaceAll('-','')}`;
     }
 
     function money(value){
@@ -120,7 +120,7 @@
     function providerParty(){
       const parts = [];
       parts.push(`<strong>${textOr($('providerName').value,'CONTRATADO')}</strong>`);
-      parts.push(`nome artístico <strong>DJ pec</strong>`);
+      if(!window.ArtistAuth?.storage) parts.push(`nome artístico <strong>DJ pec</strong>`);
       if($('providerCpf').value.trim()) parts.push(`inscrito no CPF sob nº ${$('providerCpf').value.trim()}`);
       if($('providerAddress').value.trim()) parts.push(`residente e domiciliado em ${$('providerAddress').value.trim()}`);
       if($('providerPhone').value.trim()) parts.push(`telefone ${$('providerPhone').value.trim()}`);
@@ -532,11 +532,11 @@
         textOr($('clientDoc').value,'—');
 
       document.querySelectorAll('.footer-site').forEach(element=>{
-        element.textContent = textOr($('providerSite').value,'djpec.com');
+        element.textContent = textOr($('providerSite').value,window.ArtistAuth?.storage?'':'djpec.com');
       });
 
       document.querySelectorAll('.footer-email').forEach(element=>{
-        const email = textOr($('providerEmail').value,'contato@djpec.com');
+        const email = textOr($('providerEmail').value,window.ArtistAuth?.storage?'':'contato@djpec.com');
         const phone = $('providerPhone').value.trim();
         element.textContent = phone ? `${email} • ${phone}` : email;
       });

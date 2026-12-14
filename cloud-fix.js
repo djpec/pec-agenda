@@ -7,6 +7,7 @@
     if(pulling||!navigator.onLine||!sb)return;pulling=true;
     try{
       const session=await PM.session();if(!session){setSyncMessage('Entre na conta para sincronizar.');return}
+      if(ArtistAuth.accountId && ArtistAuth.accountId!==session.user.id)return;
       currentUser=session.user;setSyncMessage('Sincronizando agenda…');
       await flushPending();
       const tombstones=removed();
@@ -17,7 +18,7 @@
       const merged=new Map((rows||[]).map(r=>[r.id,fromRow(r)]));
       for(const op of pending()){if(op.type==='delete')merged.delete(op.id);else merged.set(op.id,op.event)}
       for(const id of tombstones)merged.delete(id);
-      events=[...merged.values()];save();localStorage.setItem(SYNCED_USER_KEY,currentUser.id);render();
+      events=[...merged.values()];save();(window.ArtistAuth?.storage || localStorage).setItem(SYNCED_USER_KEY,currentUser.id);render();
       setSyncMessage(pending().length?`${pending().length} alteração(ões) aguardando envio`:`${events.length} eventos sincronizados ✓`);
     }catch{setSyncMessage('Não foi possível sincronizar. As alterações locais continuam salvas.')}
     finally{pulling=false}

@@ -1,7 +1,7 @@
 import {blank,validate} from './model.mjs';
 import {openLocalStore} from './local-store.js';
 export async function openStore(){
- if(document.documentElement.dataset.accountRole==='owner'||window.ArtistAuth?.accessRequired===false)return openLocalStore();
+ if(['member','owner'].includes(document.documentElement.dataset.accountRole)||window.ArtistAuth?.accessRequired===false)return openLocalStore();
  await PM.ready;if(!PM.user)return {get state(){return blank()},ready:false,busy:false,note:'O financeiro em nuvem está pausado neste acesso sem login. Os contratos e propostas podem ser criados normalmente neste aparelho.',refresh:async()=>{},change:async()=>{throw Error('O financeiro em nuvem está pausado neste acesso sem login.')}};
  const userId=PM.user.id,key='artist-finance-v1:'+userId;let state=blank(),revision=0,ready=false,busy=false,note='';
  const emit=()=>dispatchEvent(new CustomEvent('finance:change'));

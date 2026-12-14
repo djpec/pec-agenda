@@ -27,7 +27,7 @@
   };
   // The supplied template's safeStorageRemove called itself recursively.
   // Fix that one persistence hook without changing its markup or PDF renderer.
-  safeStorageRemove=function(){try{localStorage.removeItem(STORAGE_KEY)}catch{}};
+  safeStorageRemove=function(){try{(window.ArtistAuth?.storage || localStorage).removeItem(STORAGE_KEY)}catch{}};
   const originalSave=saveData;saveData=function(show=true){originalSave(show);P.document?.changed()};
   resetDefaults=function(){safeStorageRemove();P.document?.use(fresh(),{status:'draft'})};
   P.initDocument(adapter).catch(()=>{console.error('Não foi possível iniciar o histórico. O editor original continua disponível.')});

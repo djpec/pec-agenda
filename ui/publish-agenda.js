@@ -43,6 +43,9 @@ export function installPublishedAgenda({button, store, getMonth, openAccount}) {
   const rows = $('#publicRows');
   const image = $('#publicImage');
   const api = window.ArtistAuth;
+  const member=document.documentElement.dataset.accountRole==='member';
+  const table=()=>api.client.from(member?'artist_agenda_months':'published_agenda');
+  const own=query=>member?query.eq('user_id',api.accountId):query;
   let photo = null;
   let generation = 0;
   let busy = false;
@@ -83,7 +86,7 @@ export function installPublishedAgenda({button, store, getMonth, openAccount}) {
     $('#publicUnpublish').hidden = true;
     $('#publicSignIn').hidden = true;
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(key)) return;
-    $('#publicLink').href = './datas/?mes=' + encodeURIComponent(key);
+    $('#publicLink').href = (member?'./datas/artista.html?artista='+encodeURIComponent(api.accountId)+'&mes=':'./datas/?mes=') + encodeURIComponent(key);
     status.textContent = 'Carregando mês…';
     try {
       const session = await api.timeout(api.client.auth.getSession());
@@ -94,7 +97,7 @@ export function installPublishedAgenda({button, store, getMonth, openAccount}) {
         $('#publicSignIn').hidden = false;
         return;
       }
-      const {data, error} = await api.timeout(api.client.from('published_agenda').select('events,photo').eq('month', key).maybeSingle());
+      const {data, error} = await api.timeout(own(table().select('events,photo')).eq('month', key).maybeSingle());
       if (turn !== generation) return;
       if (error) throw error;
       renderRows(key, data?.events ?? []);
@@ -121,8 +124,8 @@ export function installPublishedAgenda({button, store, getMonth, openAccount}) {
     month.disabled = fieldset.disabled = true;
     status.textContent = remove ? 'Retirando mês do ar…' : 'Publicando mês…';
     try {
-      const table = api.client.from('published_agenda');
-      const operation = remove ? table.delete().eq('month', key) : table.upsert({month: key, events, photo});
+      const snapshot=member?{user_id:api.accountId,logo:PM.preferences.logo||null}:{};
+      const operation = remove ? own(table().delete()).eq('month', key) : table().upsert({...snapshot,month: key, events, photo});
       const {data, error} = await api.timeout(operation.select('month').single());
       if (error || !data) throw error;
       if (remove) {

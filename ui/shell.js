@@ -11,6 +11,10 @@ $('.ws-topbar-actions',top).append(appearance);rail.after(top);
 const appearanceBody=$('#pmAppearanceDialog .pm-dialog-body');
 const colors=document.createElement('section');colors.className='ws-appearance-colors';colors.innerHTML='<label>Cor de destaque</label><div class="ws-swatches">'+[['Azul','#4358db'],['Violeta','#835ad6'],['Terracota','#b94d35'],['Verde','#297b66']].map(([label,color])=>`<button type="button" data-ws-color="${color}" aria-label="${label}" style="--swatch:${color}"></button>`).join('')+'</div>';
 appearanceBody.prepend(colors);
+if(window.ArtistAuth?.storage){
+ const {installMemberBrand}=await import('./member-identity.js');
+ installMemberBrand(appearanceBody);
+}
 function accent(value){if(!/^#[0-9a-f]{6}$/i.test(value))return;document.documentElement.style.setProperty('--ws-accent',value);for(const b of colors.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.wsColor===value))}
 accent(PM.read('pec-workspace-accent','#4358db'));colors.onclick=e=>{const button=e.target.closest('[data-ws-color]');if(button){PM.write('pec-workspace-accent',button.dataset.wsColor);accent(button.dataset.wsColor)}};
 addEventListener('storage',e=>{if(e.key==='pec-workspace-accent')accent(PM.read(e.key,'#4358db'))});

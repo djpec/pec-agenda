@@ -375,7 +375,7 @@ function concertPoster(c,{style,events,mode,date,title,artist,photo,photoOpacity
  else text(c,artist,left,1775,400,38,'#ffffff',1,weight,family);
  c.restore();
 }
-export function drawStory(canvas,{mode,date,events,style=0,palette='graphite',background=null,highlight=null,artist='pec',title='',photo=null,photoOpacity=35,photoFormat='cover',logo=null,page=0,pages=1}){
+export function drawStory(canvas,{mode,date,events,style=0,palette='graphite',background=null,highlight=null,artist='pec',title='',photo=null,photoOpacity=35,photoFormat='cover',logo=null,customLogo=false,page=0,pages=1}){
  canvas.width=STORY_WIDTH;canvas.height=STORY_HEIGHT;const c=canvas.getContext('2d');const {bg,accent,ink,dark}=storyColors(palette,background,highlight);
  c.fillStyle=bg;c.fillRect(0,0,1080,1920);
  if(style>=6){photoLineup(c,{style,events,mode,date,title,artist,photo,photoOpacity,photoFormat,logo,accent});return canvas}
@@ -462,6 +462,6 @@ export function drawStory(canvas,{mode,date,events,style=0,palette='graphite',ba
  }
  c.fillStyle=ink;c.globalAlpha=.18;c.fillRect(left,1740,width,1);c.globalAlpha=1;
  const brandX=style===1?462:style===2?828:left;
- if(logo&&artist.toLowerCase()==='pec'){c.save();if(!dark)c.filter='brightness(0)';c.drawImage(logo,brandX,1784,156,61);c.restore()}else{c.textAlign=style===1?'center':style===2?'right':'left';text(c,artist||'Minha agenda',style===1?540:style===2?right:left,1827,700,38,ink,1,600);c.textAlign='left'}
+ if(logo&&(customLogo||artist.toLowerCase()==='pec')){c.save();if(!dark&&!customLogo)c.filter='brightness(0)';c.drawImage(logo,brandX,1784,156,61);c.restore()}else{c.textAlign=style===1?'center':style===2?'right':'left';text(c,artist||'Minha agenda',style===1?540:style===2?right:left,1827,700,38,ink,1,600);c.textAlign='left'}
  if(pages>1)text(c,`${page+1} / ${pages}`,style===2?left:805,1820,179,19,accent,1,500);else{c.strokeStyle=accent;c.lineWidth=2;const x=style===2?left:940;if(style===0||style===1){c.beginPath();c.arc(x,1814,17,0,Math.PI*2);c.stroke()}else if(style===3)c.strokeRect(x-17,1797,34,34);else{c.beginPath();c.moveTo(x-18,1827);c.lineTo(x+9,1800);c.stroke()}}return canvas
 }

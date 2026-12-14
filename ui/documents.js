@@ -6,8 +6,8 @@ async function setup(){
  if(document.documentElement.dataset.pmReady!=='true')await new Promise(resolve=>{const o=new MutationObserver(()=>{if(document.documentElement.dataset.pmReady==='true'){o.disconnect();resolve()}});o.observe(document.documentElement,{attributes:true,attributeFilter:['data-pm-ready']})});
  const editor=$(isQuote?'.editor':'.sidebar'),preview=$(isQuote?'.stage':'.workspace'),panel=$('#pmDocumentTools');
  // Apply the brand without altering document fields, clauses or saved data.
- for(const mark of document.querySelectorAll('.pmark,.brand-mark .logo')){mark.classList.add('ws-brand-document-mark');mark.innerHTML=`<img src="./assets/brand/pec-logo-white.svg" alt="pec" width="100" height="34">`}
- if(isQuote){
+ if(!window.ArtistAuth?.storage)for(const mark of document.querySelectorAll('.pmark,.brand-mark .logo')){mark.classList.add('ws-brand-document-mark');mark.innerHTML=`<img src="./assets/brand/pec-logo-white.svg" alt="pec" width="100" height="34">`}
+ if(isQuote && !window.ArtistAuth?.storage){
   const brand=document.querySelector('.doc .brand');
   const wordmark=()=>{const image=document.createElement('img');image.src='./assets/brand/pec-logo-white.svg';image.alt='pec';image.width=92;image.height=32;image.className='ws-quote-wordmark';return image};
   if(brand){for(const node of [...brand.childNodes])if(node.nodeType===Node.TEXT_NODE)node.remove();brand.prepend(wordmark())}
@@ -23,7 +23,7 @@ async function setup(){
  const head=document.createElement('div');head.className='ws-document-tablehead';head.innerHTML='<span>Cliente / documento</span><span>Evento</span><span>Investimento</span><span>Status</span><span></span>';history.before(head);
  // Keep the original source documents and their data adapters inside a new workspace.
  const dialog=document.createElement('dialog');dialog.className='ws-editor-dialog';dialog.setAttribute('aria-labelledby','wsEditorTitle');
- dialog.innerHTML=`<header class="ws-editor-header"><div><small>PEC / ESPAÇO DE CRIAÇÃO</small><h2 id="wsEditorTitle">${isQuote?'Construa sua proposta':'Prepare seu contrato'}</h2></div><div class="ws-editor-header-actions"><button class="ws-button is-secondary" id="wsTogglePreview" type="button">Ver documento</button><button class="ws-icon-button" id="wsCloseEditor" type="button" aria-label="Fechar editor">${icon('close')}</button></div></header><div class="ws-editor-grid"><aside class="ws-editor-steps"><span>SEU ROTEIRO</span><nav aria-label="Etapas do documento" id="wsDocumentSteps"></nav></aside></div><footer class="ws-editor-bottom"><span id="wsEditorState" role="status"></span><button class="ws-button" id="wsSaveDocument" type="button">${icon('check')}Salvar no histórico</button></footer>`;
+ dialog.innerHTML=`<header class="ws-editor-header"><div><small>${window.ArtistAuth?.storage?'':'PEC / '}ESPAÇO DE CRIAÇÃO</small><h2 id="wsEditorTitle">${isQuote?'Construa sua proposta':'Prepare seu contrato'}</h2></div><div class="ws-editor-header-actions"><button class="ws-button is-secondary" id="wsTogglePreview" type="button">Ver documento</button><button class="ws-icon-button" id="wsCloseEditor" type="button" aria-label="Fechar editor">${icon('close')}</button></div></header><div class="ws-editor-grid"><aside class="ws-editor-steps"><span>SEU ROTEIRO</span><nav aria-label="Etapas do documento" id="wsDocumentSteps"></nav></aside></div><footer class="ws-editor-bottom"><span id="wsEditorState" role="status"></span><button class="ws-button" id="wsSaveDocument" type="button">${icon('check')}Salvar no histórico</button></footer>`;
  const grid=$('.ws-editor-grid',dialog);grid.append(editor,preview);document.body.append(dialog);installDialogFocus(dialog);
  const controls=document.createElement('div');controls.className='ws-editor-controls';const body=$('.pm-tools-body',panel);
  // All IDs remain connected to the same document adapter.

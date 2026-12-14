@@ -1,6 +1,6 @@
 import {$, formatDate, icon} from './core.js';
 const member=document.documentElement.dataset.accountRole==='member';
-if(!member)await import('./shell.js?v=29');
+await import('./shell.js?v=29');
 const escapeText=document.createElement('span');
 function esc(value){escapeText.textContent=String(value??'');return escapeText.innerHTML}
 
@@ -13,7 +13,7 @@ const displayDate = value => validDate(value) ? formatDate(value, {day: '2-digit
 const methods = ['Pix', 'Transferência bancária', 'Dinheiro', 'Cartão', 'Boleto', 'Outro'];
 const main = $('#workspace');
 main.innerHTML = `
-  ${member?'<a href="./amigos.html">← Minha agenda</a>':''}<section class="ws-heading"><div><h1>Recibos</h1><p>Emita comprovantes de pagamento para seus clientes.</p></div></section>
+  <section class="ws-heading"><div><h1>Recibos</h1><p>Emita comprovantes de pagamento para seus clientes.</p></div></section>
   <div class="receipt-layout">
     <section class="ws-panel">
       <div class="ws-panel-heading"><h2>Novo recibo</h2><button type="button" class="ws-button is-secondary" id="newReceipt">Limpar para novo recibo</button></div>
@@ -63,6 +63,7 @@ function receiptData() {
   try { amount = linked?.amount ?? cents(data.amount); } catch {}
   return {
     ...data,
+    brandLogo: member ? PM.preferences.logo : null,
     amount,
     paidOn: linked?.paidOn ?? data.paidOn,
     number: 'REC-' + manualId.replaceAll('-', '').slice(0, 16).toUpperCase(),
@@ -79,7 +80,7 @@ function documentMarkup(data, signature=signatureUrl) {
   const documentLine = value => value.trim() ? `<small>CPF/CNPJ · ${esc(value.trim())}</small>` : '';
   return `<article class="receipt-paper">
     <header class="receipt-paper-header">
-      ${member?'<strong>'+esc(data.issuer)+'</strong>':'<img class="receipt-brand" src="./assets/brand/pec-logo-white.svg" alt="pec" width="76" height="30">'}
+      ${member?(data.brandLogo && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(data.brandLogo)?'<img class="receipt-brand" alt="Logo do emitente" src="'+data.brandLogo+'">':'<strong>'+issuer+'</strong>'):'<img class="receipt-brand" src="./assets/brand/pec-logo-white.svg" alt="pec" width="76" height="30">'}
       <div class="receipt-number"><small>Número do recibo</small><strong>${esc(data.number)}</strong></div>
     </header>
     <div class="receipt-paper-body">
@@ -102,6 +103,7 @@ function documentMarkup(data, signature=signatureUrl) {
   </article>`;
 }
 
+if(member)addEventListener('pm:branding',renderPreview);
 function renderPreview() {
   preview.innerHTML = documentMarkup(receiptData());
 }
@@ -254,4 +256,4 @@ async function loadSources() {
   }
 }
 
-if(member){fields.source.closest('label').hidden=true;$('#receiptSourceStatus').hidden=true}else loadSources();
+loadSources();

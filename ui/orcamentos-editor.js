@@ -74,6 +74,10 @@ const DEFAULT = {
   instagram:"@djpec_"
 };
 
+if(window.ArtistAuth?.storage)Object.assign(DEFAULT,{
+ theme:'geral',client:'',issueDate:new Date().toLocaleDateString('en-CA'),eventDate:'',venue:'',city:'',duration:'',
+ phone:'',email:'',site:'',instagram:'',total:'',scope:[],extras:[],deposit:'',balance:'',rider:''
+});
 let data = load();
 
 function clone(v){return JSON.parse(JSON.stringify(v))}
@@ -100,7 +104,7 @@ function normalizeExtra(extra){
   };
 }
 function load(){
-  const raw = localStorage.getItem("pecProposalFluidV3");
+  const raw = (window.ArtistAuth?.storage || localStorage).getItem("pecProposalFluidV3");
   if(!raw) return clone(DEFAULT);
   try{
     const x = JSON.parse(raw);
@@ -124,7 +128,7 @@ function save(){
   const c = clone(data);
   c.heroImage = "";
   c.extras = c.extras.map(e => ({...normalizeExtra(e), image:""}));
-  localStorage.setItem("pecProposalFluidV3", JSON.stringify(c));
+  (window.ArtistAuth?.storage || localStorage).setItem("pecProposalFluidV3", JSON.stringify(c));
 }
 function esc(v){
   return String(v ?? "")

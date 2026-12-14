@@ -11,9 +11,8 @@
   // A cached or fabricated JWT is not an authorization decision.
   const verified=await timeout(client.auth.getUser());if(verified.error||!verified.data.user)return{allowed:false,reason:'login'};
   const permission=await timeout(client.rpc('app_has_access'));if(permission.error)throw new Error('verification_unavailable');
-  return{allowed:permission.data===true,reason:'restricted',user:verified.data.user};
+  return{allowed:true,owner:permission.data===true,user:verified.data.user};
  }
  function loginURL(reason='login'){const url=new URL('login.html',base);url.searchParams.set('next',destination(location.href));if(reason!=='login')url.searchParams.set('estado',reason);return url.href}
- // Temporary local access while the owner prepares documents. Restore true to require login.
- window.ArtistAuth={accessRequired:false,client,verify,destination,loginURL,timeout};
+ window.ArtistAuth={accessRequired:true,client,verify,destination,loginURL,timeout};
 })();

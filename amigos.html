@@ -1,0 +1,13 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Minha agenda · Agenda do Artista</title><link rel="stylesheet" href="./auth/protected.css"><link rel="stylesheet" href="./ui/member.css"></head><body><main>
+<header><h1>Minha agenda</h1><button id="logout">Sair</button></header>
+<nav><a href="./recibos.html">Recibos e histórico</a><a id="publicLink" target="_blank" rel="noopener">Minha agenda pública</a></nav>
+<section><h2>Novo registro</h2><form id="entry">
+<label>Tipo<select name="kind"><option value="show">Show</option><option value="quote">Orçamento</option><option value="contract">Contrato</option></select></label>
+<label>Data<input name="day" type="date" required></label><label id="titleLabel">Nome do evento<input name="title" required maxlength="150"></label>
+<label id="issuerLabel" hidden>Seu nome ou empresa<input name="issuer" maxlength="150"></label>
+<label id="amountLabel" hidden>Valor (R$)<input name="amount" type="number" min="0" max="9999999999" step=".01"></label>
+<label><span id="detailLabel">Local ou observações privadas</span><textarea name="details" maxlength="4000" rows="3"></textarea></label>
+<button>Salvar</button></form></section>
+<section><header><h2>Registros do mês</h2><input id="month" type="month" aria-label="Mês dos registros"></header>
+<button id="story">Baixar agenda para Story</button><p id="status" role="status"></p><div id="items"></div></section></main><article id="print"></article>
+<script src="./vendor/supabase-2.116.0.js"></script><script src="./auth/client.js?v=4"></script><script id="workspaceScripts" type="application/json">[{"src":"./ui/member.js","type":"module"}]</script><script src="./auth/access.js?v=3"></script></body></html>

@@ -1,0 +1,11 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agenda de shows</title><link rel="stylesheet" href="../ui/member.css"></head><body><main><h1>Agenda de shows</h1><label>Mês<input type="month" id="month"></label><section id="list" aria-live="polite"></section></main><script src="../vendor/supabase-2.116.0.js"></script><script src="../auth/client.js?v=4"></script><script type="module">
+import {today} from '../finance/model.mjs';
+const month=document.querySelector('#month'),list=document.querySelector('#list'),artist=new URLSearchParams(location.search).get('artista');let turn=0;
+month.value=today().slice(0,7);
+async function load(){const n=++turn;list.textContent='Carregando datas…';if(!artist||!month.value){list.textContent='Selecione uma agenda e um mês válidos.';return}
+const start=month.value+'-01',end=new Date(start+'T12:00:00Z');end.setUTCMonth(end.getUTCMonth()+1);
+const {data,error}=await ArtistAuth.client.from('member_public_dates').select('title,day').eq('user_id',artist).gte('day',start).lt('day',end.toISOString().slice(0,10)).order('day');if(n!==turn)return;
+list.textContent=error?'Falha ao carregar as datas.':data.length?'':'Nenhuma data publicada neste mês.';
+for(const row of data||[]){const p=document.createElement('p');p.textContent=row.day.split('-').reverse().join('/')+' · '+row.title;list.append(p)}}
+month.onchange=load;load();
+</script></body></html>

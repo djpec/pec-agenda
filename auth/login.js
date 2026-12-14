@@ -15,8 +15,25 @@
   disable(true);
   try{const {data,error}=await A.timeout(A.client.auth.signUp({email:$('signupEmail').value.trim(),password:$('signupPassword').value,options:{emailRedirectTo:new URL('./login.html',location.href).href}}));
    if(error)throw error;
-   $('signupPassword').value='';$('email').value=$('signupEmail').value;mode('loginForm');if(data.session)await enter();else state('Confira seu e-mail para confirmar o cadastro. Depois, entre com sua senha.');
-  }catch{state('Não foi possível concluir o cadastro. Se já tem conta, entre ou recupere sua senha.')}finally{disable(false)}
+   $('signupPassword').value='';$('email').value=$('signupEmail').value;mode('loginForm');if(data.session)await enter();else state('Se o endereço for novo, confira a caixa de entrada e o spam para confirmar. Se já confirmou sua conta, entre com sua senha.');
+  }catch(error){state(mailError(error,'Não foi possível concluir o cadastro. Confira os dados e tente novamente.'))}finally{disable(false)}
+ };
+ function mailError(error, fallback){
+  if(error.status===429 || error.code==='over_email_send_rate_limit')return 'Limite de tentativas atingido. Aguarde alguns minutos antes de tentar novamente.';
+  if(error.code==='email_address_not_authorized')return 'O serviço de e-mail ainda não está liberado para este endereço. Avise o responsável pela agenda.';
+  return fallback;
+ }
+ $('resendConfirmation').onclick=async()=>{
+  const field=$('email');
+  if(busy || !field.reportValidity())return;
+  disable(true);
+  state('Solicitando confirmação…');
+  try{
+   const {error}=await A.timeout(A.client.auth.resend({type:'signup',email:field.value.trim(),options:{emailRedirectTo:new URL('./login.html',location.href).href}}));
+   if(error)throw error;
+   state('Se houver um cadastro aguardando confirmação, confira sua caixa de entrada e o spam. Se já confirmou a conta, entre com sua senha.');
+  }catch(error){state(mailError(error,'Não foi possível solicitar a confirmação agora. Tente novamente em alguns minutos.'))}
+  finally{disable(false)}
  };
  $('forgotPassword').onclick=()=>{mode('recoveryForm');$('recoveryEmail').value=$('email').value;$('recoveryEmail').focus()};$('backToLogin').onclick=()=>mode('loginForm');
  $('recoveryForm').onsubmit=async event=>{event.preventDefault();if(busy)return;disable(true);try{const redirect=new URL('login.html?recuperar=1',location.href).href;const {error}=await A.timeout(A.client.auth.resetPasswordForEmail($('recoveryEmail').value.trim(),{redirectTo:redirect}));state(error?'Não foi possível enviar o link agora. Tente novamente mais tarde.':'Se o e-mail estiver cadastrado, você receberá um link para recuperar sua senha.')}catch{state('Confira sua conexão e tente novamente.')}finally{disable(false)}};
